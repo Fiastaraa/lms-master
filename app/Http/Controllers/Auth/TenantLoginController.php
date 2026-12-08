@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\TenantLoginRequest;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantAccess;
+use App\Support\TenantDestination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +25,7 @@ class TenantLoginController extends Controller
             && (int) $user->tenant_id === (int) $tenant->id
             && app(TenantAccess::class)->denialReasonFor($user) === null
         ) {
-            return redirect()->route('tenant.home', $tenant);
+            return redirect()->to(app(TenantDestination::class)->urlFor($user, $tenant));
         }
 
         return view('tenant.login', [
@@ -57,7 +58,7 @@ class TenantLoginController extends Controller
             $ip,
         );
 
-        return redirect()->route('tenant.home', $tenant);
+        return redirect()->to(app(TenantDestination::class)->urlFor($result->user, $tenant));
     }
 
     public function destroy(Request $request, Tenant $tenant): RedirectResponse

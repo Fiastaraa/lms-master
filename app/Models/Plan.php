@@ -7,6 +7,7 @@ use Database\Factories\PlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Plan extends Model
 {
@@ -55,5 +56,16 @@ class Plan extends Model
     public function tenants(): HasMany
     {
         return $this->hasMany(Tenant::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Plan $plan): void {
+            if ($plan->tenants()->exists()) {
+                throw ValidationException::withMessages([
+                    'plan' => 'Paket masih dipakai tenant dan tidak bisa dihapus.',
+                ]);
+            }
+        });
     }
 }

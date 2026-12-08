@@ -9,16 +9,19 @@ use App\Notifications\ResetPasswordNotification;
 use App\Rules\Username;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use BelongsToTenant, HasFactory, HasRoles, Notifiable;
@@ -45,18 +48,43 @@ class User extends Authenticatable implements FilamentUser
     ];
 
     /**
-     * Panel /admin hanya untuk super admin aktif. Panel tenant menyusul di #5.
+     * /super hanya super admin aktif. /{slug}/admin untuk staf tenant, bukan siswa.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($panel->getId() !== 'admin' || ! $this->is_active || $this->tenant_id !== null) {
+        if (! $this->is_active) {
             return false;
         }
 
         setPermissionsTeamId(PermissionTeam::idFor($this));
         $this->unsetRelation('roles');
+        $this->unsetRelation('permissions');
 
-        return $this->hasRole(RoleName::SuperAdmin->value);
+        return match ($panel->getId()) {
+            'super' => $this->tenant_id === null && $this->hasRole(RoleName::SuperAdmin->value),
+            'app' => $this->tenant_id !== null
+                && ! $this->hasRole(RoleName::Siswa->value)
+                && $this->hasAnyRole(RoleName::staffValues()),
+            default => false,
+        };
+    }
+
+    /**
+     * @return array<int, Model>
+     */
+    public function getTenants(Panel $panel): array|Collection
+    {
+        if ($panel->getId() !== 'app' || $this->tenant === null) {
+            return [];
+        }
+
+        return [$this->tenant];
+    }
+
+    public function canAccessTenant(Model $tenant): bool
+    {
+        return $tenant instanceof Tenant
+            && (int) $this->tenant_id === (int) $tenant->id;
     }
 
     public function assignTenantRole(RoleName $role): void

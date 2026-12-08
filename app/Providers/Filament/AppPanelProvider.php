@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\App\Pages\Branding;
+use App\Filament\App\Pages\CurrentPlan;
+use App\Filament\App\Pages\Profile;
+use App\Http\Middleware\EnsureFilamentTenantAccess;
+use App\Http\Middleware\SetPermissionTeam;
+use App\Models\Tenant;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
+use Filament\Pages;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Widgets;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+class AppPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->id('app')
+            ->path('admin')
+            ->login(null)
+            ->tenant(Tenant::class, slugAttribute: 'slug')
+            ->tenantMenu(false)
+            ->brandName(function (): string {
+                $tenant = filament()->getTenant();
+
+                return $tenant instanceof Tenant ? $tenant->name : 'LMS Master';
+            })
+            ->brandLogo(function (): ?string {
+                $tenant = filament()->getTenant();
+
+                return $tenant instanceof Tenant ? $tenant->logoUrl() : null;
+            })
+            ->brandLogoHeight('2rem')
+            ->colors([
+                'primary' => Color::Blue,
+            ])
+            ->pages([
+                Pages\Dashboard::class,
+                CurrentPlan::class,
+                Branding::class,
+                Profile::class,
+            ])
+            ->widgets([
+                Widgets\AccountWidget::class,
+            ])
+            ->userMenuItems([
+                'profile' => MenuItem::make()
+                    ->label('Profil')
+                    ->icon('heroicon-o-user-circle')
+                    ->url(fn (): string => Profile::getUrl()),
+                'logout' => MenuItem::make()
+                    ->label('Keluar')
+                    ->postAction(function (): string {
+                        $tenant = filament()->getTenant();
+
+                        return $tenant instanceof Tenant
+                            ? route('tenant.logout', $tenant)
+                            : route('filament.app.auth.logout');
+                    }),
+            ])
+            ->renderHook(
+                'panels::sidebar.nav.start',
+                fn (): string => view('filament.app.tenant-brand')->render(),
+            )
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                AuthenticateSession::class,
+                ShareErrorsFromSession::class,
+                VerifyCsrfToken::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+                SetPermissionTeam::class,
+                EnsureFilamentTenantAccess::class,
+            ], isPersistent: true)
+            ->tenantMiddleware([
+                EnsureFilamentTenantAccess::class,
+            ], isPersistent: true);
+    }
+}

@@ -28,11 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('tenant.login', $tenant);
             }
 
-            if (is_string($tenant) && $tenant !== '' && $tenant !== 'admin') {
+            if (is_string($tenant) && $tenant !== '' && ! in_array($tenant, ['admin', 'super', 'up', 'livewire', 'storage'], true)) {
                 return route('tenant.login', ['tenant' => $tenant]);
             }
 
-            return '/admin/login';
+            return '/super/login';
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {

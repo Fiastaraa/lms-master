@@ -6,7 +6,7 @@ use App\Models\User;
 use Livewire\Livewire;
 
 it('shows the filament login page in Indonesian', function () {
-    $this->get('/admin/login')
+    $this->get('/super/login')
         ->assertOk()
         ->assertSee('Masuk')
         ->assertSee('Username atau email')
@@ -14,13 +14,13 @@ it('shows the filament login page in Indonesian', function () {
 });
 
 it('sends guests from the dashboard to the login page', function () {
-    $this->get('/admin')->assertRedirect('/admin/login');
+    $this->get('/super')->assertRedirect('/super/login');
 });
 
 it('lets an active super admin open the platform panel', function () {
     $admin = User::factory()->superAdmin()->create();
 
-    $this->actingAs($admin)->get('/admin')->assertOk();
+    $this->actingAs($admin)->get('/super')->assertOk();
 });
 
 it('authenticates a super admin from the login form', function () {
@@ -44,8 +44,8 @@ it('blocks inactive super admins and tenant users from the platform panel', func
     $inactive = User::factory()->superAdmin()->create(['is_active' => false]);
     $tenantUser = User::factory()->create();
 
-    $this->actingAs($inactive)->get('/admin')->assertForbidden();
-    $this->actingAs($tenantUser)->get('/admin')->assertForbidden();
+    $this->actingAs($inactive)->get('/super')->assertForbidden();
+    $this->actingAs($tenantUser)->get('/super')->assertForbidden();
 });
 
 it('rejects an inactive super admin from the login form with a clear message', function () {

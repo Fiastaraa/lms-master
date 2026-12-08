@@ -4,6 +4,7 @@ use App\Auth\LoginMessages;
 use App\Authorization\RoleName;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\TenantDestination;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 
@@ -56,7 +57,7 @@ it('lets staff sign in with an email and logs them out', function () {
     $this->post(route('tenant.login.store', $tenant), [
         'login' => 'Guru@Ktn.test',
         'password' => 'password',
-    ])->assertRedirect(route('tenant.home', $tenant));
+    ])->assertRedirect(app(TenantDestination::class)->panelUrl($tenant));
 
     $this->assertAuthenticatedAs($staff);
 
@@ -185,9 +186,11 @@ it('does not block on subscription end alone and never blocks freepass for dates
 
     $freepass = Tenant::factory()->freepass()->create([
         'slug' => 'bebas-biaya',
+    ]);
+    $freepass->forceFill([
         'grace_ends_at' => today()->subYear(),
         'subscription_ends_at' => today()->subYear(),
-    ]);
+    ])->saveQuietly();
     User::factory()->student()->create([
         'tenant_id' => $freepass->id,
         'username' => 'siswa_012',
