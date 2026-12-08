@@ -50,6 +50,8 @@ return [
         'cover_disk' => 'public',
         'cover_directory' => 'course-covers',
         'cover_max_kb' => 2048,
+        'pdf_disk' => 'local',
+        'pdf_directory' => 'materials',
     ],
 
 ];

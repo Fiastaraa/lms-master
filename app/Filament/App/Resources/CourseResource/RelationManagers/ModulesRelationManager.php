@@ -2,6 +2,8 @@
 
 namespace App\Filament\App\Resources\CourseResource\RelationManagers;
 
+use App\Filament\App\Resources\CourseResource;
+use App\Models\Module;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -49,6 +51,13 @@ class ModulesRelationManager extends RelationManager
                 Tables\Actions\CreateAction::make()->label('Tambah modul'),
             ])
             ->actions([
+                Tables\Actions\Action::make('materials')
+                    ->label('Materi')
+                    ->icon('heroicon-o-document-text')
+                    ->url(fn (Module $record): string => CourseResource::getUrl('materials', [
+                        'record' => $record->course_id,
+                        'module' => $record->getKey(),
+                    ])),
                 Tables\Actions\EditAction::make()->label('Ubah'),
                 Tables\Actions\DeleteAction::make()
                     ->label('Hapus')
