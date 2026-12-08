@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\PermissionTeam;
 use App\Enums\PlanInterval;
 use App\Enums\TenantStatus;
 use App\Models\Plan;
@@ -61,6 +62,10 @@ it('seeds monthly, yearly, and freepass plans plus bimbel ktn', function () {
         ->and($admin->tenant_id)->toBeNull()
         ->and($admin->is_active)->toBeTrue()
         ->and(Hash::check('password', $admin->password))->toBeTrue();
+
+    setPermissionsTeamId(PermissionTeam::PLATFORM);
+
+    expect($admin->fresh()->hasRole('super_admin'))->toBeTrue();
 });
 
 it('does not reset an existing super admin password when seeded again', function () {

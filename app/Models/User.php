@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Auth\PermissionTeam;
+use App\Authorization\RoleName;
 use App\Models\Concerns\BelongsToTenant;
+use App\Notifications\ResetPasswordNotification;
+use App\Rules\Username;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -11,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements FilamentUser
@@ -40,12 +45,48 @@ class User extends Authenticatable implements FilamentUser
     ];
 
     /**
-     * Platform panel (/admin) is for super admins until tenant panels exist.
-     * Role checks land in issue #3.
+     * Panel /admin hanya untuk super admin aktif. Panel tenant menyusul di #5.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_active && $this->tenant_id === null;
+        if ($panel->getId() !== 'admin' || ! $this->is_active || $this->tenant_id !== null) {
+            return false;
+        }
+
+        setPermissionsTeamId(PermissionTeam::idFor($this));
+        $this->unsetRelation('roles');
+
+        return $this->hasRole(RoleName::SuperAdmin->value);
+    }
+
+    public function assignTenantRole(RoleName $role): void
+    {
+        setPermissionsTeamId(PermissionTeam::idFor($this));
+        $this->unsetRelation('roles');
+        $this->assignRole($role->value);
+    }
+
+    public function getEmailForPasswordReset(): string
+    {
+        return hash('sha256', PermissionTeam::idFor($this).'|'.mb_strtolower((string) $this->email));
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->username === null || Username::isValid($user->username)) {
+                return;
+            }
+
+            throw ValidationException::withMessages([
+                'username' => Username::MESSAGE,
+            ]);
+        });
     }
 
     /**

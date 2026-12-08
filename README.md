@@ -15,7 +15,7 @@ Panel platform (super admin) ada di `/admin`. URL produksi yang direncanakan ber
 - Pest, Laravel Pint
 - Antrean: driver `database` (tanpa Redis dan tanpa worker yang jalan terus-menerus)
 
-`spatie/laravel-permission` sudah terpasang beserta migrasi tabelnya. Enam role dan izin belum diisi; itu issue #3.
+`spatie/laravel-permission` memakai teams. Team = tenant. Enam role (`super_admin`, `admin_tenant`, `kurikulum`, `guru`, `mentor`, `siswa`) dan izinnya di-seed dari matriks PRD bagian 3. Role bersifat global; penugasan ke user membawa `tenant_id` tenant itu. Super admin (`tenant_id` NULL) memakai team platform `0` pada pivot karena kolom team tidak boleh kosong.
 
 ## Syarat mesin lokal
 
@@ -46,7 +46,9 @@ php artisan db:seed
 php artisan serve
 ```
 
-Buka <http://localhost:8000/admin/login>.
+Buka <http://localhost:8000/admin/login> untuk super admin.
+
+Login tenant ada di `/{slug}/login` (panel tenant penuh menyusul). Contoh tenant yang di-seed: <http://localhost:8000/bimbel-ktn/login>. Form itu menerima username atau email. Username siswa: huruf kecil, angka, titik, dan garis bawah, panjang 3–30, unik per tenant (huruf besar dinormalisasi saat login). Lima percobaan gagal per menit mengunci login untuk identifier itu. Reset kata sandi lewat email hanya kalau akun punya email; kalau tidak, halaman lupa kata sandi menyuruh menghubungi admin tenant.
 
 Akun super admin dari seeder (ubah dulu di `.env` kalau tidak mau memakai nilai contoh):
 

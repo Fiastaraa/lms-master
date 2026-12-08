@@ -2,8 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Authorization\RoleName;
 use App\Models\Tenant;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -37,7 +40,7 @@ class UserFactory extends Factory
     public function student(): static
     {
         return $this->state(fn (): array => [
-            'username' => fake()->unique()->userName(),
+            'username' => 'siswa_'.fake()->unique()->numerify('#####'),
             'email' => null,
             'email_verified_at' => null,
         ]);
@@ -50,7 +53,11 @@ class UserFactory extends Factory
             'username' => null,
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-        ]);
+        ])->afterCreating(function (User $user): void {
+            (new PermissionSeeder)->run();
+            (new RoleSeeder)->run();
+            $user->assignTenantRole(RoleName::SuperAdmin);
+        });
     }
 
     public function unverified(): static
