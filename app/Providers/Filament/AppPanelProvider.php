@@ -4,9 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Filament\App\Pages\Branding;
 use App\Filament\App\Pages\CurrentPlan;
+use App\Filament\App\Pages\ImportStudents;
 use App\Filament\App\Pages\Profile;
 use App\Filament\App\Resources\CourseResource;
 use App\Filament\App\Resources\UserResource;
+use App\Filament\App\Widgets\StudentQuotaWidget;
 use App\Http\Middleware\EnsureFilamentTenantAccess;
 use App\Http\Middleware\SetPermissionTeam;
 use App\Models\Tenant;
@@ -60,8 +62,10 @@ class AppPanelProvider extends PanelProvider
                 CurrentPlan::class,
                 Branding::class,
                 Profile::class,
+                ImportStudents::class,
             ])
             ->widgets([
+                StudentQuotaWidget::class,
                 Widgets\AccountWidget::class,
             ])
             ->userMenuItems([

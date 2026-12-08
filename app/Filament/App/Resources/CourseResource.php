@@ -6,6 +6,7 @@ use App\Authorization\RoleName;
 use App\Courses\CourseTeachers;
 use App\Enums\CourseStatus;
 use App\Filament\App\Resources\CourseResource\Pages;
+use App\Filament\App\Resources\CourseResource\RelationManagers\EnrollmentsRelationManager;
 use App\Filament\App\Resources\CourseResource\RelationManagers\ModulesRelationManager;
 use App\Models\Course;
 use App\Models\Tenant;
@@ -208,6 +209,7 @@ class CourseResource extends Resource
     {
         return [
             ModulesRelationManager::class,
+            EnrollmentsRelationManager::class,
         ];
     }
 

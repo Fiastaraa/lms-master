@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources\UserResource\Pages;
 
 use App\Authorization\ActorPermission;
+use App\Filament\App\Pages\ImportStudents;
 use App\Filament\App\Resources\UserResource;
 use App\Models\Tenant;
 use App\Models\User;
@@ -34,6 +35,11 @@ class ListUsers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('importStudents')
+                ->label('Impor CSV')
+                ->icon('heroicon-o-arrow-up-tray')
+                ->url(fn (): string => ImportStudents::getUrl())
+                ->visible(fn (): bool => ActorPermission::check(auth()->user(), 'user.student.create')),
             Actions\CreateAction::make(),
         ];
     }

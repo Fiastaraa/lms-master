@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Filament\Routing\RewriteAppPanelPaths;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\MentorAssignment;
 use App\Models\Module;
 use App\Models\User;
 use App\Policies\CoursePolicy;
+use App\Policies\EnrollmentPolicy;
 use App\Policies\MentorAssignmentPolicy;
 use App\Policies\ModulePolicy;
 use App\Policies\UserPolicy;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(MentorAssignment::class, MentorAssignmentPolicy::class);
         Gate::policy(Course::class, CoursePolicy::class);
         Gate::policy(Module::class, ModulePolicy::class);
+        Gate::policy(Enrollment::class, EnrollmentPolicy::class);
         (new IsolateQueuedJobs)->register();
 
         $this->app->booted(function (): void {

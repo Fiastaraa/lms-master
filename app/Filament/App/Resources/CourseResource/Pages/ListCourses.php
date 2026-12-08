@@ -29,7 +29,7 @@ class ListCourses extends ListRecords
         }
 
         if (ActorPermission::check($actor, 'course.view_mentee')) {
-            return 'Kursus siswa binaan muncul setelah siswa terdaftar di kursus.';
+            return 'Hanya kursus yang diikuti siswa binaan.';
         }
 
         return null;

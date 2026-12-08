@@ -4,6 +4,7 @@ namespace App\Filament\App\Resources;
 
 use App\Auth\PermissionTeam;
 use App\Authorization\RoleName;
+use App\Filament\App\Resources\UserResource\EnrollInCourses;
 use App\Filament\App\Resources\UserResource\Pages;
 use App\Filament\App\Resources\UserResource\ResetUserPassword;
 use App\Models\Tenant;
@@ -332,8 +333,11 @@ class UserResource extends Resource
                     ->successNotification(null)
                     ->action(fn (User $record, array $data) => ResetUserPassword::apply($record, $data)),
                 Tables\Actions\DeleteAction::make(),
+                EnrollInCourses::rowAction(),
             ])
-            ->bulkActions([]);
+            ->bulkActions([
+                EnrollInCourses::bulkAction(),
+            ]);
     }
 
     public static function getEloquentQuery(): Builder

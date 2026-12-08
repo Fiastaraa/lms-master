@@ -40,13 +40,29 @@ class StudentQuota
         }
     }
 
+    public function canAddStudents(Tenant $tenant, int $count): bool
+    {
+        if ($count < 1) {
+            return true;
+        }
+
+        return $this->used($tenant) + $count <= $this->limit($tenant);
+    }
+
+    public function isNearLimit(Tenant $tenant): bool
+    {
+        $limit = $this->limit($tenant);
+
+        return $limit > 0 && $this->used($tenant) * 10 >= $limit * 9;
+    }
+
     public function usageLabel(Tenant $tenant): string
     {
         $used = $this->used($tenant);
         $limit = $this->limit($tenant);
         $label = "Siswa aktif: {$used}/{$limit}.";
 
-        if ($limit > 0 && $used * 10 >= $limit * 9) {
+        if ($this->isNearLimit($tenant)) {
             $label .= ' Kuota hampir penuh.';
         }
 
@@ -70,15 +86,12 @@ class StudentQuota
             return;
         }
 
-        $limit = $this->limit($tenant);
-        $used = $this->used($tenant);
-
-        if ($used + $additional <= $limit) {
+        if ($this->canAddStudents($tenant, $additional)) {
             return;
         }
 
         throw ValidationException::withMessages([
-            'is_active' => $this->blockedMessage($tenant, $used, $limit),
+            'is_active' => $this->blockedMessage($tenant, $this->used($tenant), $this->limit($tenant)),
         ]);
     }
 }
