@@ -1,7 +1,30 @@
 <?php
 
+use App\Http\Controllers\Auth\TenantHomeController;
+use App\Http\Controllers\Auth\TenantLoginController;
+use App\Http\Controllers\Auth\TenantPasswordResetController;
+use App\Http\Middleware\EnsureTenantMember;
+use App\Http\Middleware\SetPermissionTeam;
+use App\Http\Middleware\SetTenantContext;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::middleware(SetTenantContext::class)
+    ->prefix('{tenant}')
+    ->where(['tenant' => '(?!admin$|up$)[a-z0-9]+(?:-[a-z0-9]+)*'])
+    ->group(function () {
+        Route::get('login', [TenantLoginController::class, 'create'])->name('tenant.login');
+        Route::post('login', [TenantLoginController::class, 'store'])->name('tenant.login.store');
+        Route::get('forgot-password', [TenantPasswordResetController::class, 'create'])->name('tenant.password.request');
+        Route::post('forgot-password', [TenantPasswordResetController::class, 'store'])->name('tenant.password.email');
+        Route::get('reset-password/{token}', [TenantPasswordResetController::class, 'edit'])->name('tenant.password.reset');
+        Route::post('reset-password', [TenantPasswordResetController::class, 'update'])->name('tenant.password.update');
+
+        Route::middleware(['auth', SetPermissionTeam::class, EnsureTenantMember::class])->group(function () {
+            Route::get('/', [TenantHomeController::class, 'show'])->name('tenant.home');
+            Route::post('logout', [TenantLoginController::class, 'destroy'])->name('tenant.logout');
+        });
+    });

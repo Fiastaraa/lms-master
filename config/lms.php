@@ -18,4 +18,19 @@ return [
         'password' => env('SUPER_ADMIN_PASSWORD', 'password'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Login
+    |--------------------------------------------------------------------------
+    |
+    | Percobaan gagal dihitung per identifier + IP + tenant. Berhasil masuk
+    | mengosongkan penghitung itu.
+    |
+    */
+
+    'login' => [
+        'max_attempts' => 5,
+        'decay_seconds' => 60,
+    ],
+
 ];

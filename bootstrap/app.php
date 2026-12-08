@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,7 +21,19 @@ return Application::configure(basePath: dirname(__DIR__))
             ->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->redirectGuestsTo(function (Request $request) {
+            $tenant = $request->route('tenant');
+
+            if ($tenant instanceof Tenant) {
+                return route('tenant.login', $tenant);
+            }
+
+            if (is_string($tenant) && $tenant !== '' && $tenant !== 'admin') {
+                return route('tenant.login', ['tenant' => $tenant]);
+            }
+
+            return '/admin/login';
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

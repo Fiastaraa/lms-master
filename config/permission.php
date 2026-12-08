@@ -97,7 +97,10 @@ return [
          * foreign key is other than `team_id`.
          */
 
-        'team_foreign_key' => 'team_id',
+        // Team spatie = tenant. Super admin tidak punya tenant; pivot role-nya
+        // memakai PermissionTeam::PLATFORM (0), bukan NULL, karena kolom ini
+        // bagian dari primary key.
+        'team_foreign_key' => 'tenant_id',
     ],
 
     /*
@@ -135,7 +138,7 @@ return [
      * (view the latest version of this package's migration file)
      */
 
-    'teams' => false,
+    'teams' => true,
 
     /*
      * The class to use to resolve the permissions team id

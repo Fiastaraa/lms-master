@@ -6,5 +6,8 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->beforeEach(fn () => TenantContext::forget())
+    ->beforeEach(function () {
+        TenantContext::forget();
+        setPermissionsTeamId(null);
+    })
     ->in('Feature');

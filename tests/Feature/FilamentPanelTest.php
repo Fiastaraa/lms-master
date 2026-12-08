@@ -1,13 +1,15 @@
 <?php
 
+use App\Auth\LoginMessages;
+use App\Filament\Auth\Login;
 use App\Models\User;
-use Filament\Pages\Auth\Login;
 use Livewire\Livewire;
 
 it('shows the filament login page in Indonesian', function () {
     $this->get('/admin/login')
         ->assertOk()
         ->assertSee('Masuk')
+        ->assertSee('Username atau email')
         ->assertSee('LMS Master');
 });
 
@@ -44,4 +46,66 @@ it('blocks inactive super admins and tenant users from the platform panel', func
 
     $this->actingAs($inactive)->get('/admin')->assertForbidden();
     $this->actingAs($tenantUser)->get('/admin')->assertForbidden();
+});
+
+it('rejects an inactive super admin from the login form with a clear message', function () {
+    User::factory()->superAdmin()->create([
+        'email' => 'owner@lms-master.test',
+        'password' => 'password',
+        'is_active' => false,
+    ]);
+
+    Livewire::test(Login::class)
+        ->fillForm([
+            'email' => 'owner@lms-master.test',
+            'password' => 'password',
+        ])
+        ->call('authenticate')
+        ->assertHasFormErrors(['email' => LoginMessages::INACTIVE_PLATFORM_USER]);
+
+    $this->assertGuest();
+});
+
+it('does not authenticate a tenant user on the platform login', function () {
+    $tenantUser = User::factory()->create([
+        'email' => 'guru@ktn.test',
+        'password' => 'password',
+    ]);
+
+    Livewire::test(Login::class)
+        ->fillForm([
+            'email' => 'guru@ktn.test',
+            'password' => 'password',
+        ])
+        ->call('authenticate')
+        ->assertHasFormErrors(['email' => LoginMessages::INVALID]);
+
+    $this->assertGuest();
+    expect($tenantUser->exists)->toBeTrue();
+});
+
+it('rate limits platform login attempts', function () {
+    User::factory()->superAdmin()->create([
+        'email' => 'owner@lms-master.test',
+        'password' => 'password',
+    ]);
+
+    $component = Livewire::test(Login::class);
+
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $component->fillForm([
+            'email' => 'owner@lms-master.test',
+            'password' => 'salah',
+        ])->call('authenticate')
+            ->assertHasFormErrors(['email' => LoginMessages::INVALID]);
+    }
+
+    $component->fillForm([
+        'email' => 'owner@lms-master.test',
+        'password' => 'password',
+    ])->call('authenticate')
+        ->assertHasFormErrors(['email'])
+        ->assertSee('Terlalu banyak percobaan masuk');
+
+    $this->assertGuest();
 });
