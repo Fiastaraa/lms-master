@@ -11,20 +11,40 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
-it('tells a student without email to contact the tenant admin and sends nothing', function () {
+it('uses one reply for every forgot-password case and only emails accounts that can receive it', function () {
+    expect(LoginMessages::RESET_SENT)->toBe('Kalau akunmu punya email, link reset sudah dikirim. Kalau tidak, hubungi admin bimbelmu.');
+
     Notification::fake();
     $tenant = Tenant::factory()->create(['slug' => 'bimbel-ktn']);
+    $blocked = Tenant::factory()->inactive()->create(['slug' => 'bimbel-mati']);
     User::factory()->student()->create([
         'tenant_id' => $tenant->id,
         'username' => 'budi.s',
         'email' => null,
     ]);
+    User::factory()->create([
+        'tenant_id' => $tenant->id,
+        'username' => 'non.aktif',
+        'email' => 'nonaktif@ktn.test',
+        'is_active' => false,
+    ]);
+    User::factory()->create([
+        'tenant_id' => $blocked->id,
+        'email' => 'guru.mati@ktn.test',
+    ]);
 
-    $this->from(route('tenant.password.request', $tenant))
-        ->post(route('tenant.password.email', $tenant), [
-            'login' => 'Budi.S',
-        ])->assertRedirect(route('tenant.password.request', $tenant))
-        ->assertSessionHasErrors(['login' => LoginMessages::NO_EMAIL]);
+    foreach ([
+        [$tenant, 'Budi.S'],
+        [$tenant, 'tidak.ada'],
+        [$tenant, 'non.aktif'],
+        [$blocked, 'guru.mati@ktn.test'],
+    ] as [$target, $login]) {
+        $this->from(route('tenant.password.request', $target))
+            ->post(route('tenant.password.email', $target), ['login' => $login])
+            ->assertRedirect(route('tenant.password.request', $target))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', LoginMessages::RESET_SENT);
+    }
 
     Notification::assertNothingSent();
 });

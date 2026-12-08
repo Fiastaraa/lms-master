@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -94,6 +95,39 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         $this->assignRole($role->value);
     }
 
+    public function syncTenantRole(RoleName $role): void
+    {
+        $previous = getPermissionsTeamId();
+        setPermissionsTeamId(PermissionTeam::idFor($this));
+        $this->unsetRelation('roles');
+        $this->unsetRelation('permissions');
+
+        try {
+            $this->syncRoles([$role->value]);
+        } finally {
+            setPermissionsTeamId($previous);
+            $this->unsetRelation('roles');
+            $this->unsetRelation('permissions');
+        }
+    }
+
+    public function roleName(): ?RoleName
+    {
+        $previous = getPermissionsTeamId();
+        setPermissionsTeamId(PermissionTeam::idFor($this));
+        $this->unsetRelation('roles');
+
+        try {
+            $name = $this->getRoleNames()->first();
+
+            return is_string($name) ? RoleName::tryFrom($name) : null;
+        } finally {
+            setPermissionsTeamId($previous);
+            $this->unsetRelation('roles');
+            $this->unsetRelation('permissions');
+        }
+    }
+
     public function getEmailForPasswordReset(): string
     {
         return hash('sha256', PermissionTeam::idFor($this).'|'.mb_strtolower((string) $this->email));
@@ -156,6 +190,28 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    /**
+     * Siswa binaan mentor ini. Dashboard mentor membaca relasi ini.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function mentees(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'mentor_student', 'mentor_id', 'student_id')
+            ->withPivot('tenant_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function mentors(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'mentor_student', 'student_id', 'mentor_id')
+            ->withPivot('tenant_id')
+            ->withTimestamps();
     }
 
     private static function blankToNull(?string $value, bool $lower): ?string

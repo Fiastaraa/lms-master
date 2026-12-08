@@ -60,6 +60,13 @@ class UserFactory extends Factory
         });
     }
 
+    public function withRole(RoleName $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            $user->assignTenantRole($role);
+        });
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (): array => [

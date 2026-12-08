@@ -4,7 +4,7 @@
 @section('heading', 'Lupa kata sandi')
 
 @section('content')
-    <p class="muted">Reset lewat email hanya untuk akun yang punya email. Akun tanpa email direset oleh admin tenant.</p>
+    <p class="muted">Kalau akunmu punya email, link reset dikirim. Kalau tidak, hubungi admin bimbelmu.</p>
 
     @if ($errors->any())
         <div class="alert" role="alert">{{ $errors->first() }}</div>
