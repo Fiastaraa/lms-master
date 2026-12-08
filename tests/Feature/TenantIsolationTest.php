@@ -3,12 +3,17 @@
 use App\Auth\LoginRateLimiter;
 use App\Authorization\RoleName;
 use App\Filament\App\Pages\Profile;
+use App\Filament\App\Resources\CourseResource;
 use App\Filament\App\Resources\UserResource;
 use App\Filament\App\Resources\UserResource\Pages\CreateUser;
 use App\Filament\App\Resources\UserResource\Pages\EditUser;
 use App\Filament\App\Resources\UserResource\Pages\ListUsers;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Course;
+use App\Models\CourseTeacher;
+use App\Models\Material;
 use App\Models\MentorAssignment;
+use App\Models\Module;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
@@ -114,8 +119,14 @@ dataset('tenant-panel-resources', function () {
 });
 
 it('discovers the tenant models and resources that exist today', function () {
-    expect(array_values(tenantOwnedModels()))->toContain(User::class, MentorAssignment::class)
-        ->and(array_values(tenantPanelResources()))->toContain(UserResource::class);
+    expect(array_values(tenantOwnedModels()))->toContain(
+        User::class,
+        MentorAssignment::class,
+        Course::class,
+        CourseTeacher::class,
+        Module::class,
+        Material::class,
+    )->and(array_values(tenantPanelResources()))->toContain(UserResource::class, CourseResource::class);
 });
 
 it('keeps tenant scope bypasses inside TenantQuery', function () {

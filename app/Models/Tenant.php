@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Authorization\RoleName;
 use App\Enums\TenantStatus;
 use App\Support\TenantContext;
+use App\Tenancy\CourseCover;
 use App\Tenancy\TenantLogo;
 use App\Tenancy\TenantMismatchException;
 use App\Tenancy\TenantQuery;
@@ -174,6 +175,8 @@ class Tenant extends Model implements HasAvatar, HasName
             if (TenantLogo::isOwned($tenant, $tenant->logo_path)) {
                 Storage::disk(TenantLogo::disk())->delete((string) $tenant->logo_path);
             }
+
+            Storage::disk(CourseCover::disk())->deleteDirectory(CourseCover::directory($tenant));
         });
     }
 
@@ -191,5 +194,13 @@ class Tenant extends Model implements HasAvatar, HasName
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * @return HasMany<Course, $this>
+     */
+    public function courses(): HasMany
+    {
+        return $this->hasMany(Course::class);
     }
 }
