@@ -58,7 +58,16 @@ Logo tenant diunggah ke disk `public` (`storage/app/public`). Jalankan sekali:
 php artisan storage:link
 ```
 
-Di cPanel, symlink `public/storage` ke `storage/app/public` cukup. File materi siswa nanti tetap di disk privat, bukan di sini.
+Di cPanel, symlink `public/storage` ke `storage/app/public` cukup. PDF materi tidak ikut di sana: berkas disimpan di disk privat `storage/app/private/materials/{id-bimbel}/` dengan nama UUID, lalu dibuka lewat route yang meminta login.
+
+Batas unggah PDF per file mengikuti `plans.max_upload_mb` (default 20 MB) dan kuota penyimpanan mengikuti `plans.storage_quota_mb` (default 5120 MB, mencakup PDF, cover kursus, dan logo). PHP di shared hosting sering menolak berkas sebelum Laravel melihatnya. Set di MultiPHP INI Editor / `php.ini`, keduanya minimal sebesar batas paket terbesar:
+
+```ini
+upload_max_filesize = 20M
+post_max_size = 24M
+```
+
+Kalau batas server lebih kecil, form materi menampilkan nilai `upload_max_filesize` dan `post_max_size` yang sedang aktif. Unggahan yang ditolak PHP memunculkan pesan agar kedua nilai itu dinaikkan, terpisah dari pesan berkas yang melebihi batas paket atau kuota penyimpanan yang penuh.
 
 Akun super admin dari seeder (ubah dulu di `.env` kalau tidak mau memakai nilai contoh):
 

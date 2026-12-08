@@ -273,7 +273,7 @@ it('rolls the content migration back and forward', function () {
         ->and(Schema::hasColumns('course_teacher', ['tenant_id', 'course_id', 'user_id']))->toBeTrue()
         ->and(Schema::hasColumns('modules', ['tenant_id', 'course_id', 'title', 'position']))->toBeTrue()
         ->and(Schema::hasColumns('materials', [
-            'tenant_id', 'module_id', 'type', 'title', 'youtube_video_id', 'file_path', 'file_size', 'body', 'position',
+            'tenant_id', 'module_id', 'type', 'title', 'youtube_video_id', 'file_path', 'original_name', 'file_size', 'body', 'position',
         ]))->toBeTrue()
         ->and(Schema::getColumnType('courses', 'status'))->toBe('enum')
         ->and(Schema::getColumnType('materials', 'type'))->toBe('enum');
