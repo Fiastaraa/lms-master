@@ -33,4 +33,20 @@ return [
         'decay_seconds' => 60,
     ],
 
+    /*
+|--------------------------------------------------------------------------
+| Upload logo tenant
+|--------------------------------------------------------------------------
+|
+| Disk public + symlink storage cocok untuk shared hosting cPanel.
+| File siswa (PDF) tetap di disk privat; itu bukan logo.
+|
+*/
+
+    'uploads' => [
+        'logo_disk' => 'public',
+        'logo_directory' => 'tenant-logos',
+        'logo_max_kb' => 2048,
+    ],
+
 ];

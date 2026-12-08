@@ -4,7 +4,7 @@ LMS multi-tenant untuk bimbel dan sekolah. Tenant pertama yang di-seed: **Bimbel
 
 Dokumen produk: [PRD LMS Master v0.2](docs/PRD.md).
 
-Panel platform (super admin) ada di `/admin`. URL produksi yang direncanakan berbentuk `https://arthanev.lms.id/{slug}/...`. Panel tenant dan halaman siswa menyusul di issue berikutnya.
+Panel platform (super admin) ada di `/super`. URL produksi yang direncanakan berbentuk `https://arthanev.lms.id/{slug}/...`. Panel staf tenant ada di `/{slug}/admin`. Halaman siswa menyusul.
 
 ## Stack
 
@@ -46,9 +46,19 @@ php artisan db:seed
 php artisan serve
 ```
 
-Buka <http://localhost:8000/admin/login> untuk super admin.
+Buka <http://localhost:8000/super/login> untuk super admin. Dari situ super admin mengelola tenant dan paket (harga serta kuota adalah data, bukan konstanta).
 
-Login tenant ada di `/{slug}/login` (panel tenant penuh menyusul). Contoh tenant yang di-seed: <http://localhost:8000/bimbel-ktn/login>. Form itu menerima username atau email. Username siswa: huruf kecil, angka, titik, dan garis bawah, panjang 3–30, unik per tenant (huruf besar dinormalisasi saat login). Lima percobaan gagal per menit mengunci login untuk identifier itu. Reset kata sandi lewat email hanya kalau akun punya email; kalau tidak, halaman lupa kata sandi menyuruh menghubungi admin tenant.
+Login tenant ada di `/{slug}/login`. Contoh tenant yang di-seed: <http://localhost:8000/bimbel-ktn/login>. Form itu menerima username atau email. Staf (admin tenant, kurikulum, guru, mentor) setelah masuk diarahkan ke `/{slug}/admin`. Siswa tetap di halaman `/{slug}`; mereka tidak masuk panel Filament. Username siswa: huruf kecil, angka, titik, dan garis bawah, panjang 3–30, unik per tenant (huruf besar dinormalisasi saat login). Lima percobaan gagal per menit mengunci login untuk identifier itu. Reset kata sandi lewat email hanya kalau akun punya email; kalau tidak, halaman lupa kata sandi menyuruh menghubungi admin tenant.
+
+Membuat tenant di panel super admin sekaligus membuat admin tenant pertama dan mengirim email untuk mengatur kata sandi. Email itu memakai antrean database yang sama dengan cron di bawah; produksi belum menentukan SMTP. Tenant FreePass tidak mendapat tanggal kedaluwarsa yang memblokir dan tidak masuk jadwal invoice.
+
+Logo tenant diunggah ke disk `public` (`storage/app/public`). Jalankan sekali:
+
+```bash
+php artisan storage:link
+```
+
+Di cPanel, symlink `public/storage` ke `storage/app/public` cukup. File materi siswa nanti tetap di disk privat, bukan di sini.
 
 Akun super admin dari seeder (ubah dulu di `.env` kalau tidak mau memakai nilai contoh):
 

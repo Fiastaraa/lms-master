@@ -14,7 +14,7 @@ class ResetPasswordNotification extends ResetPassword
     protected function resetUrl($notifiable): string
     {
         if (! $notifiable instanceof User || $notifiable->tenant_id === null) {
-            return route('filament.admin.auth.password-reset.reset', [
+            return route('filament.super.auth.password-reset.reset', [
                 'token' => $this->token,
                 'email' => $notifiable->email,
             ]);

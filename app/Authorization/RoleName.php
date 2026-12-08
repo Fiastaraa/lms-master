@@ -22,4 +22,28 @@ enum RoleName: string
             self::Siswa => 'Siswa',
         };
     }
+
+    public function isStaff(): bool
+    {
+        return match ($this) {
+            self::AdminTenant, self::Kurikulum, self::Guru, self::Mentor => true,
+            self::SuperAdmin, self::Siswa => false,
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function staffValues(): array
+    {
+        $values = [];
+
+        foreach (self::cases() as $role) {
+            if ($role->isStaff()) {
+                $values[] = $role->value;
+            }
+        }
+
+        return $values;
+    }
 }

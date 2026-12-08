@@ -14,7 +14,7 @@ Route::get('/', function () {
 
 Route::middleware(SetTenantContext::class)
     ->prefix('{tenant}')
-    ->where(['tenant' => '(?!admin$|up$)[a-z0-9]+(?:-[a-z0-9]+)*'])
+    ->where(['tenant' => '(?!admin$|super$|up$|livewire$|storage$)[a-z0-9]+(?:-[a-z0-9]+)*'])
     ->group(function () {
         Route::get('login', [TenantLoginController::class, 'create'])->name('tenant.login');
         Route::post('login', [TenantLoginController::class, 'store'])->name('tenant.login.store');
