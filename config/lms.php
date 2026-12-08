@@ -1,0 +1,21 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Super admin awal
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai DatabaseSeeder saja. Ganti password sebelum lingkungan ini
+    | dipakai orang lain. Seeder tidak menimpa akun yang sudah ada.
+    |
+    */
+
+    'super_admin' => [
+        'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
+        'email' => env('SUPER_ADMIN_EMAIL', 'admin@lms-master.test'),
+        'password' => env('SUPER_ADMIN_PASSWORD', 'password'),
+    ],
+
+];
