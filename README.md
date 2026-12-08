@@ -9,7 +9,7 @@ Panel platform (super admin) ada di `/admin`. URL produksi yang direncanakan ber
 ## Stack
 
 - PHP 8.2
-- Laravel 11
+- Laravel 12
 - Filament 3 (panel admin) dan Livewire 3
 - MySQL 8
 - Pest, Laravel Pint
@@ -86,4 +86,4 @@ Kalau SSH/Composer tidak tersedia di hosting, jalankan `composer install --no-de
 
 ## Catatan dependensi
 
-Rilis Laravel 11 terakhir (11.57) masih tercatat di beberapa advisory keamanan yang patch-nya baru ada di Laravel 12/13. Proyek ini tetap di Laravel 11 supaya cocok dengan Filament 3 dan PHP 8.2. `composer audit` akan melaporkan advisory itu. Keputusan ini dicatat di pull request fondasi dan perlu ditinjau owner sebelum production.
+Framework yang terpasang adalah Laravel 12 (constraint `^12.0`, saat ini 12.75) dan tetap berjalan di PHP 8.2 bersama Filament 3. Pemblokiran advisory Composer aktif. `composer audit` harus bersih sebelum merge.
