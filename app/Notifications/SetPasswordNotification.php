@@ -12,7 +12,10 @@ class SetPasswordNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public string $token) {}
+    public function __construct(
+        public string $token,
+        public ?string $accountLabel = null,
+    ) {}
 
     /**
      * @return list<string>
@@ -25,10 +28,14 @@ class SetPasswordNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $tenantName = $notifiable instanceof User ? $notifiable->tenant?->name : null;
+        $label = $this->accountLabel ?? 'Admin Tenant';
+        $subject = $this->accountLabel === null
+            ? 'Atur kata sandi admin tenant'
+            : 'Atur kata sandi akun '.$label;
 
         return (new MailMessage)
-            ->subject('Atur kata sandi admin tenant')
-            ->line('Akun Admin Tenant'.($tenantName ? ' untuk '.$tenantName : '').' sudah dibuat.')
+            ->subject($subject)
+            ->line('Akun '.$label.($tenantName ? ' untuk '.$tenantName : '').' sudah dibuat.')
             ->line('Gunakan tautan berikut untuk mengatur kata sandi, lalu masuk lewat halaman login tenant.')
             ->action('Atur kata sandi', $this->setPasswordUrl($notifiable))
             ->line('Tautan ini kedaluwarsa dalam '.config('auth.passwords.users.expire').' menit.')

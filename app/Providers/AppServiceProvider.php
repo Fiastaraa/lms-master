@@ -3,6 +3,11 @@
 namespace App\Providers;
 
 use App\Filament\Routing\RewriteAppPanelPaths;
+use App\Models\MentorAssignment;
+use App\Models\User;
+use App\Policies\MentorAssignmentPolicy;
+use App\Policies\UserPolicy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(MentorAssignment::class, MentorAssignmentPolicy::class);
+
         $this->app->booted(function (): void {
             RewriteAppPanelPaths::apply();
         });

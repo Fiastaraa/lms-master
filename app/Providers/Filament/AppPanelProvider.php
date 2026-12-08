@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\App\Pages\Branding;
 use App\Filament\App\Pages\CurrentPlan;
 use App\Filament\App\Pages\Profile;
+use App\Filament\App\Resources\UserResource;
 use App\Http\Middleware\EnsureFilamentTenantAccess;
 use App\Http\Middleware\SetPermissionTeam;
 use App\Models\Tenant;
@@ -48,6 +49,9 @@ class AppPanelProvider extends PanelProvider
             ->brandLogoHeight('2rem')
             ->colors([
                 'primary' => Color::Blue,
+            ])
+            ->resources([
+                UserResource::class,
             ])
             ->pages([
                 Pages\Dashboard::class,

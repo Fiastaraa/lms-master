@@ -16,9 +16,7 @@ class LoginMessages
 
     public const NO_PANEL = 'Akun ini tidak punya akses ke panel platform.';
 
-    public const NO_EMAIL = 'Akun ini tidak memiliki email. Hubungi admin tenant untuk mengatur ulang kata sandi.';
-
-    public const RESET_SENT = 'Jika akun memiliki email, tautan untuk mengatur ulang kata sandi sudah dikirim. Jika tidak, hubungi admin tenant.';
+    public const RESET_SENT = 'Kalau akunmu punya email, link reset sudah dikirim. Kalau tidak, hubungi admin bimbelmu.';
 
     public const RESET_INVALID = 'Tautan reset tidak berlaku atau sudah kedaluwarsa.';
 

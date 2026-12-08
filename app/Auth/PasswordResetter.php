@@ -19,18 +19,11 @@ class PasswordResetter
     {
         $user = $this->users->byLogin($identifier, $tenant);
 
-        if ($user === null) {
+        // Jawaban selalu sama: tidak membocorkan apakah username ada,
+        // punya email, atau sedang diblokir. Tautan hanya dikirim
+        // bila akun punya email dan memang boleh masuk.
+        if ($user === null || $user->email === null || $this->access->denialReasonFor($user) !== null) {
             return PasswordResetResult::sent(LoginMessages::RESET_SENT);
-        }
-
-        $reason = $this->access->denialReasonFor($user);
-
-        if ($reason !== null) {
-            return PasswordResetResult::rejected($reason);
-        }
-
-        if ($user->email === null) {
-            return PasswordResetResult::rejected(LoginMessages::NO_EMAIL);
         }
 
         if (Password::broker()->getRepository()->recentlyCreatedToken($user)) {
