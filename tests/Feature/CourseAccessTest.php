@@ -3,6 +3,7 @@
 use App\Authorization\RoleName;
 use App\Courses\CourseVisibility;
 use App\Enums\CourseStatus;
+use App\Enums\EnrollmentStatus;
 use App\Enums\MaterialType;
 use App\Filament\App\Resources\CourseResource\Pages\CreateCourse;
 use App\Filament\App\Resources\CourseResource\Pages\EditCourse;
@@ -11,14 +12,18 @@ use App\Filament\App\Resources\CourseResource\Pages\ViewCourse;
 use App\Filament\App\Resources\CourseResource\RelationManagers\ModulesRelationManager;
 use App\Models\Course;
 use App\Models\CourseTeacher;
+use App\Models\Enrollment;
 use App\Models\Material;
+use App\Models\MentorAssignment;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\TenantContext;
 use App\Tenancy\CourseCover;
 use App\Tenancy\TenantQuery;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -192,18 +197,47 @@ it('shows a teacher only the assigned courses and keeps modules read only', func
     expect([$module->fresh()->position, $second->fresh()->position])->toBe($before);
 });
 
-it('hides draft courses from students and mentee courses until enrollment exists', function () {
+it('shows enrolled published courses to students and mentee courses to mentors', function () {
     $tenant = Tenant::factory()->create(['slug' => 'bimbel-ktn']);
     $draft = Course::factory()->forTenant($tenant)->create(['title' => 'Draf', 'status' => CourseStatus::Draft]);
     $published = Course::factory()->forTenant($tenant)->published()->create(['title' => 'Terbit']);
-    $module = Module::query()->create([
+    $other = Course::factory()->forTenant($tenant)->published()->create(['title' => 'Lain']);
+    $draftModule = Module::query()->create([
         'tenant_id' => $tenant->id,
         'course_id' => $draft->id,
         'title' => 'Modul draf',
     ]);
+    $publishedModule = Module::query()->create([
+        'tenant_id' => $tenant->id,
+        'course_id' => $published->id,
+        'title' => 'Modul terbit',
+    ]);
     $siswa = courseMember($tenant, RoleName::Siswa);
-    $mentor = actingAsTenantUser(RoleName::Mentor, $tenant);
-    $super = User::factory()->superAdmin()->create();
+    $binaan = courseMember($tenant, RoleName::Siswa);
+    $mentorUser = courseMember($tenant, RoleName::Mentor);
+    MentorAssignment::query()->create([
+        'tenant_id' => $tenant->id,
+        'mentor_id' => $mentorUser->id,
+        'student_id' => $binaan->id,
+    ]);
+
+    foreach ([$draft, $published] as $course) {
+        Enrollment::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'student_id' => $siswa->id,
+            'status' => EnrollmentStatus::Active,
+            'enrolled_at' => now(),
+        ]);
+    }
+
+    Enrollment::query()->create([
+        'tenant_id' => $tenant->id,
+        'course_id' => $published->id,
+        'student_id' => $binaan->id,
+        'status' => EnrollmentStatus::Active,
+        'enrolled_at' => now(),
+    ]);
 
     $studentQuery = Course::query()->visibleTo($siswa);
 
@@ -211,18 +245,36 @@ it('hides draft courses from students and mentee courses until enrollment exists
         ->and(CourseVisibility::studentCanView($published, enrolled: true))->toBeTrue()
         ->and(CourseVisibility::studentCanView($published, enrolled: false))->toBeFalse()
         ->and($siswa->can('view', $draft))->toBeFalse()
-        ->and($siswa->can('view', $published))->toBeFalse()
-        ->and($siswa->can('view', $module))->toBeFalse()
-        ->and($studentQuery->pluck('id')->all())->toBe([])
-        ->and($studentQuery->getBindings())->toContain(CourseStatus::Published->value)
-        ->and($mentor->can('viewAny', Course::class))->toBeTrue()
-        ->and($mentor->can('view', $published))->toBeFalse()
-        ->and($mentor->can('view', $module))->toBeFalse()
-        ->and($super->can('view', $published))->toBeFalse()
+        ->and($siswa->can('view', $published))->toBeTrue()
+        ->and($siswa->can('view', $other))->toBeFalse()
+        ->and($siswa->can('view', $draftModule))->toBeFalse()
+        ->and($siswa->can('view', $publishedModule))->toBeTrue()
+        ->and($studentQuery->pluck('title')->all())->toBe(['Terbit'])
+        ->and($studentQuery->getBindings())->toContain(CourseStatus::Published->value);
+
+    test()->actingAs($mentorUser);
+    setPermissionsTeamId($tenant->id);
+    $mentorUser->unsetRelation('roles');
+    $mentorUser->unsetRelation('permissions');
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    Filament::setTenant($tenant);
+    TenantContext::set($tenant);
+
+    expect($mentorUser->can('viewAny', Course::class))->toBeTrue()
+        ->and($mentorUser->can('view', $published))->toBeTrue()
+        ->and($mentorUser->can('view', $draft))->toBeFalse()
+        ->and($mentorUser->can('view', $other))->toBeFalse()
+        ->and($mentorUser->can('view', $publishedModule))->toBeTrue();
+
+    $super = User::factory()->superAdmin()->create();
+
+    expect($super->can('view', $published))->toBeFalse()
         ->and($super->can('create', Course::class))->toBeFalse();
 
     Livewire::test(ListCourses::class)
-        ->assertCanNotSeeTableRecords([$draft, $published]);
+        ->assertSee('Hanya kursus yang diikuti siswa binaan.')
+        ->assertCanSeeTableRecords([$published])
+        ->assertCanNotSeeTableRecords([$draft, $other]);
 });
 
 it('lets admin and kurikulum manage modules and keeps the new order', function () {

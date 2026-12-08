@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Authorization\ActorPermission;
 use App\Courses\CourseVisibility;
 use App\Enums\CourseStatus;
+use App\Enums\EnrollmentStatus;
 use App\Models\Concerns\BelongsToTenant;
 use App\Tenancy\CourseCover;
 use App\Tenancy\TenantQuery;
@@ -68,6 +69,7 @@ class Course extends Model
         });
 
         static::deleting(function (Course $course): void {
+            $course->enrollments()->orderBy('id')->get()->each->delete();
             $course->modules()->orderBy('id')->get()->each->delete();
             $course->teacherAssignments()->orderBy('id')->get()->each->delete();
 
@@ -120,11 +122,27 @@ class Course extends Model
         if (ActorPermission::check($actor, 'course.view_enrolled')) {
             return $query
                 ->where('status', CourseStatus::Published->value)
-                ->whereRaw('0 = 1');
+                ->whereHas('enrollments', function (Builder $enrollments) use ($actor): void {
+                    $enrollments
+                        ->where('status', EnrollmentStatus::Active->value)
+                        ->where('student_id', $actor->id);
+                });
         }
 
         if (ActorPermission::check($actor, 'course.view_mentee')) {
-            return $query->whereRaw('0 = 1');
+            $menteeIds = TenantQuery::forTenant(MentorAssignment::class, (int) $actor->tenant_id)
+                ->where('mentor_id', $actor->id)
+                ->pluck('student_id');
+
+            if ($menteeIds->isEmpty()) {
+                return $query->whereRaw('0 = 1');
+            }
+
+            return $query->whereHas('enrollments', function (Builder $enrollments) use ($menteeIds): void {
+                $enrollments
+                    ->where('status', EnrollmentStatus::Active->value)
+                    ->whereIn('student_id', $menteeIds);
+            });
         }
 
         return $query->whereRaw('0 = 1');
@@ -176,6 +194,14 @@ class Course extends Model
     public function teacherAssignments(): HasMany
     {
         return $this->hasMany(CourseTeacher::class);
+    }
+
+    /**
+     * @return HasMany<Enrollment, $this>
+     */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class)->orderBy('enrolled_at')->orderBy('id');
     }
 
     /**

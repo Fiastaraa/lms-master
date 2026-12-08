@@ -11,6 +11,7 @@ use App\Filament\App\Resources\UserResource\Pages\ListUsers;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Course;
 use App\Models\CourseTeacher;
+use App\Models\Enrollment;
 use App\Models\Material;
 use App\Models\MentorAssignment;
 use App\Models\Module;
@@ -126,6 +127,7 @@ it('discovers the tenant models and resources that exist today', function () {
         CourseTeacher::class,
         Module::class,
         Material::class,
+        Enrollment::class,
     )->and(array_values(tenantPanelResources()))->toContain(UserResource::class, CourseResource::class);
 });
 

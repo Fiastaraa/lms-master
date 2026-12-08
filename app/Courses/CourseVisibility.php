@@ -7,8 +7,7 @@ use App\Models\Course;
 
 /**
  * Siswa hanya melihat kursus yang sudah terbit dan yang ia ikuti.
- * Argumen $enrolled disiapkan untuk tabel enrollment. Sampai tabel itu ada,
- * pemanggil mengirim false. Draf tetap tertutup walaupun siswa sudah terdaftar.
+ * Draf tetap tertutup walaupun siswa sudah terdaftar.
  */
 final class CourseVisibility
 {

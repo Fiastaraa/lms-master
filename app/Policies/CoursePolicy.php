@@ -4,8 +4,11 @@ namespace App\Policies;
 
 use App\Authorization\ActorPermission;
 use App\Courses\CourseVisibility;
+use App\Enums\EnrollmentStatus;
 use App\Models\Course;
 use App\Models\CourseTeacher;
+use App\Models\Enrollment;
+use App\Models\MentorAssignment;
 use App\Models\User;
 use App\Tenancy\TenantQuery;
 
@@ -34,7 +37,11 @@ class CoursePolicy
         }
 
         if (ActorPermission::check($actor, 'course.view_enrolled')) {
-            return CourseVisibility::studentCanView($course, enrolled: false);
+            return CourseVisibility::studentCanView($course, $this->hasActiveEnrollment($actor, $course));
+        }
+
+        if (ActorPermission::check($actor, 'course.view_mentee')) {
+            return $this->menteeIsEnrolled($actor, $course);
         }
 
         return false;
@@ -69,6 +76,32 @@ class CoursePolicy
         return TenantQuery::forTenant(CourseTeacher::class, (int) $course->tenant_id)
             ->where('course_id', $course->id)
             ->where('user_id', $actor->id)
+            ->exists();
+    }
+
+    private function hasActiveEnrollment(User $actor, Course $course): bool
+    {
+        return TenantQuery::forTenant(Enrollment::class, (int) $course->tenant_id)
+            ->where('course_id', $course->id)
+            ->where('student_id', $actor->id)
+            ->where('status', EnrollmentStatus::Active->value)
+            ->exists();
+    }
+
+    private function menteeIsEnrolled(User $actor, Course $course): bool
+    {
+        $menteeIds = TenantQuery::forTenant(MentorAssignment::class, (int) $actor->tenant_id)
+            ->where('mentor_id', $actor->id)
+            ->pluck('student_id');
+
+        if ($menteeIds->isEmpty()) {
+            return false;
+        }
+
+        return TenantQuery::forTenant(Enrollment::class, (int) $course->tenant_id)
+            ->where('course_id', $course->id)
+            ->where('status', EnrollmentStatus::Active->value)
+            ->whereIn('student_id', $menteeIds)
             ->exists();
     }
 }

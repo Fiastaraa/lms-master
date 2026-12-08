@@ -278,26 +278,32 @@ it('rolls the content migration back and forward', function () {
         ->and(Schema::getColumnType('courses', 'status'))->toBe('enum')
         ->and(Schema::getColumnType('materials', 'type'))->toBe('enum');
 
-    $migration = '2026_12_08_150000_create_course_structure_tables';
-
-    expect(DB::table('migrations')->where('migration', $migration)->value('batch'))
-        ->toBe(DB::table('migrations')->max('batch'));
+    expect(DB::table('migrations')->where('migration', '2026_12_08_150000_create_course_structure_tables')->exists())->toBeTrue()
+        ->and(DB::table('migrations')->where('migration', '2026_12_08_160000_create_enrollments_table')->exists())->toBeTrue();
 
     DB::rollBack();
 
-    $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->assertSuccessful();
+    $steps = 0;
 
-    expect(Schema::hasTable('courses'))->toBeFalse()
+    while (Schema::hasTable('courses') && $steps < 5) {
+        $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->assertSuccessful();
+        $steps++;
+    }
+
+    expect($steps)->toBeGreaterThan(0)
+        ->and(Schema::hasTable('courses'))->toBeFalse()
         ->and(Schema::hasTable('course_teacher'))->toBeFalse()
         ->and(Schema::hasTable('modules'))->toBeFalse()
-        ->and(Schema::hasTable('materials'))->toBeFalse();
+        ->and(Schema::hasTable('materials'))->toBeFalse()
+        ->and(Schema::hasTable('enrollments'))->toBeFalse();
 
     $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
     expect(Schema::hasTable('courses'))->toBeTrue()
         ->and(Schema::hasTable('course_teacher'))->toBeTrue()
         ->and(Schema::hasTable('modules'))->toBeTrue()
-        ->and(Schema::hasTable('materials'))->toBeTrue();
+        ->and(Schema::hasTable('materials'))->toBeTrue()
+        ->and(Schema::hasTable('enrollments'))->toBeTrue();
 
     DB::beginTransaction();
 });
