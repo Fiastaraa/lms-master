@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\App\Pages\Branding;
 use App\Filament\App\Pages\CurrentPlan;
 use App\Filament\App\Pages\Profile;
+use App\Filament\App\Resources\CourseResource;
 use App\Filament\App\Resources\UserResource;
 use App\Http\Middleware\EnsureFilamentTenantAccess;
 use App\Http\Middleware\SetPermissionTeam;
@@ -51,6 +52,7 @@ class AppPanelProvider extends PanelProvider
                 'primary' => Color::Blue,
             ])
             ->resources([
+                CourseResource::class,
                 UserResource::class,
             ])
             ->pages([

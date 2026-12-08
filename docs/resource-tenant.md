@@ -36,7 +36,7 @@ Helper tes: `actingAsTenantUser($role, $tenant)`. `$role` adalah `RoleName` atau
 
 ## Berkas
 
-Logo tenant boleh di disk public (halaman login memuatnya). File baru wajib di `tenant-logos/{id}/`. Path di luar folder itu ditolak saat admin tenant menyimpan, dan penghapusan tenant hanya menghapus file di dalam foldernya. PDF siswa nanti tetap di disk privat dan route ber-auth; jangan mengikuti pola logo.
+Logo tenant boleh di disk public (halaman login memuatnya). File baru wajib di `tenant-logos/{id}/`. Path di luar folder itu ditolak saat admin tenant menyimpan, dan penghapusan tenant hanya menghapus file di dalam foldernya. Cover kursus memakai pola yang sama di `course-covers/{id}/` pada disk public. PDF siswa nanti tetap di disk privat dan route ber-auth; jangan mengikuti pola logo.
 
 ## Cek sebelum merge
 

@@ -47,6 +47,9 @@ return [
         'logo_disk' => 'public',
         'logo_directory' => 'tenant-logos',
         'logo_max_kb' => 2048,
+        'cover_disk' => 'public',
+        'cover_directory' => 'course-covers',
+        'cover_max_kb' => 2048,
     ],
 
 ];
