@@ -3,7 +3,6 @@
 namespace App\Filament\App\Resources\CourseResource\RelationManagers;
 
 use App\Enums\MaterialType;
-use App\Materials\MaterialAccess;
 use App\Materials\MaterialFile;
 use App\Materials\PhpUploadLimit;
 use App\Materials\StorageQuota;
@@ -216,7 +215,7 @@ class MaterialsRelationManager extends RelationManager
 
                         return $actor instanceof User
                             && $tenant instanceof Tenant
-                            && app(MaterialAccess::class)->canStream($actor, $record);
+                            && $actor->can('stream', $record);
                     })
                     ->url(function (Material $record): string {
                         $tenant = Filament::getTenant();
@@ -255,7 +254,7 @@ class MaterialsRelationManager extends RelationManager
 
         return $actor instanceof User
             && $module instanceof Module
-            && app(MaterialAccess::class)->canCreate($actor, $module);
+            && $actor->can('create', [Material::class, $module]);
     }
 
     protected function canEdit(Model $record): bool
@@ -264,7 +263,7 @@ class MaterialsRelationManager extends RelationManager
 
         return $actor instanceof User
             && $record instanceof Material
-            && app(MaterialAccess::class)->canUpdate($actor, $record);
+            && $actor->can('update', $record);
     }
 
     protected function canDelete(Model $record): bool
@@ -273,7 +272,7 @@ class MaterialsRelationManager extends RelationManager
 
         return $actor instanceof User
             && $record instanceof Material
-            && app(MaterialAccess::class)->canDelete($actor, $record);
+            && $actor->can('delete', $record);
     }
 
     protected function canReorder(): bool
@@ -283,7 +282,7 @@ class MaterialsRelationManager extends RelationManager
 
         return $actor instanceof User
             && $module instanceof Module
-            && app(MaterialAccess::class)->canReorder($actor, $module);
+            && $actor->can('reorder', [Material::class, $module]);
     }
 
     /**

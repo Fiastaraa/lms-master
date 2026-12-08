@@ -17,15 +17,28 @@ class ModulePolicy
 
     public function view(User $actor, Module $module): bool
     {
+        if ($actor->tenant_id === null || (int) $actor->tenant_id !== (int) $module->tenant_id) {
+            return false;
+        }
+
         $course = $this->course($module);
 
-        return $course instanceof Course && $actor->can('view', $course);
+        return $course instanceof Course
+            && (int) $course->tenant_id === (int) $module->tenant_id
+            && $actor->can('view', $course);
     }
 
-    public function create(User $actor): bool
+    public function create(User $actor, mixed $course = null): bool
     {
-        return $actor->tenant_id !== null
-            && ActorPermission::check($actor, 'module.create');
+        if ($actor->tenant_id === null || ! ActorPermission::check($actor, 'module.create')) {
+            return false;
+        }
+
+        if ($course instanceof Course) {
+            return (int) $course->tenant_id === (int) $actor->tenant_id;
+        }
+
+        return true;
     }
 
     public function update(User $actor, Module $module): bool
@@ -38,13 +51,17 @@ class ModulePolicy
         return $this->canMutate($actor, $module, 'module.delete');
     }
 
-    /**
-     * Izin reorder tabel Filament. Tidak menerima record.
-     */
-    public function reorder(User $actor): bool
+    public function reorder(User $actor, mixed $parent = null): bool
     {
-        return $actor->tenant_id !== null
-            && ActorPermission::check($actor, 'module.update');
+        if ($actor->tenant_id === null || ! ActorPermission::check($actor, 'module.update')) {
+            return false;
+        }
+
+        if ($parent instanceof Course || $parent instanceof Module) {
+            return (int) $parent->tenant_id === (int) $actor->tenant_id;
+        }
+
+        return true;
     }
 
     private function canMutate(User $actor, Module $module, string $permission): bool

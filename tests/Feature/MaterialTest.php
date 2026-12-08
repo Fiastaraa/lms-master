@@ -86,8 +86,10 @@ it('lets an assigned teacher manage materials and keeps kurikulum read only', fu
     $this->get('/bimbel-ktn/admin/courses/'.$course->id.'/modules/'.$module->id.'/materials')->assertOk();
     $this->get('/bimbel-ktn/admin/courses/'.$hidden->id.'/modules/'.$other->id.'/materials')->assertNotFound();
 
-    expect($guru->can('create', Material::class))->toBeTrue()
-        ->and($kurikulum->can('create', Material::class))->toBeFalse()
+    expect($guru->can('create', Material::class))->toBeFalse()
+        ->and($guru->can('create', [Material::class, $module]))->toBeTrue()
+        ->and($guru->can('create', [Material::class, $other]))->toBeFalse()
+        ->and($kurikulum->can('create', [Material::class, $module]))->toBeFalse()
         ->and(app(MaterialAccess::class)->canCreate($kurikulum, $module))->toBeFalse()
         ->and(app(MaterialAccess::class)->canCreate($guru, $module))->toBeTrue()
         ->and(app(MaterialAccess::class)->canCreate($guru, $other))->toBeFalse();

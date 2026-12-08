@@ -3,7 +3,9 @@
 namespace App\Filament\App\Resources\CourseResource\RelationManagers;
 
 use App\Filament\App\Resources\CourseResource;
+use App\Models\Course;
 use App\Models\Module;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -68,5 +70,25 @@ class ModulesRelationManager extends RelationManager
             ])
             ->bulkActions([])
             ->emptyStateHeading('Belum ada modul');
+    }
+
+    protected function canCreate(): bool
+    {
+        $actor = auth()->user();
+        $course = $this->getOwnerRecord();
+
+        return $actor instanceof User
+            && $course instanceof Course
+            && $actor->can('create', [Module::class, $course]);
+    }
+
+    protected function canReorder(): bool
+    {
+        $actor = auth()->user();
+        $course = $this->getOwnerRecord();
+
+        return $actor instanceof User
+            && $course instanceof Course
+            && $actor->can('reorder', [Module::class, $course]);
     }
 }
