@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Versi** | 0.2 (keputusan produk lengkap; siap dieksekusi) |
-| **Penulis / Owner** | Ka Yaya (solo developer) |
+| **Penulis / Owner** | Fiastara Arthanev (solo developer) |
 | **Tanggal** | 7 Desember 2026 |
 | **Tenant pertama** | Bimbel KTN (FreePass) |
 | **Hosting produksi** | Shared cPanel PHP.ID (my.php.id), paket Premium/Unlimited |
@@ -42,7 +42,7 @@ Forum, SCORM, sertifikat, gamifikasi, pembelajaran adaptif, pembayaran berulang 
 
 | Peran | Siapa | Tugas utama |
 |---|---|---|
-| **Super Admin** | Ka Yaya, pemilik platform | Membuat/mengelola tenant, paket langganan, tagihan. Tidak mengelola isi kursus tenant. |
+| **Super Admin** | Fiastara Arthanev, pemilik platform | Membuat/mengelola tenant, paket langganan, tagihan. Tidak mengelola isi kursus tenant. |
 | **Admin Tenant** | Admin-IT lembaga (mis. Bimbel KTN) | Mengelola semua user di tenant-nya (kurikulum, guru, mentor, siswa), kursus, enrollment, melihat tagihan, mengatur branding. |
 | **Kurikulum** | Tim kurikulum lembaga | Menyusun struktur kursus dan modul, menugaskan guru ke kursus, mereview lalu mem-publish kursus. *(definisi kita, lihat asumsi A2)* |
 | **Guru / Pengajar** | Pengajar | Membuat materi (video YouTube dari akun YouTube guru sendiri, PDF, teks) dan kuis di kursus yang ditugaskan; melihat progres siswa kursusnya. |
@@ -200,7 +200,7 @@ Indeks penting: komposit `(tenant_id, ...)` pada tabel besar, unik `(tenant_id, 
 
 ### Temuan riset hosting PHP.ID (7 Des 2026)
 
-Sumber: [php.id](https://www.php.id/), [paket hosting murah / Unlimited](https://www.php.id/hosting-murah), [TOS PHP.ID](https://www.php.id/tos.html), dokumentasi umum cPanel Composer, praktik Laravel di shared hosting. Dashboard akun [my.php.id/dashboard.html](https://my.php.id/dashboard.html) tidak bisa diinspeksi dari sini (error 500 / butuh login), jadi item bertanda "verifikasi di akun" wajib dicek Ka Yaya di cPanel sebelum mengandalkannya.
+Sumber: [php.id](https://www.php.id/), [paket hosting murah / Unlimited](https://www.php.id/hosting-murah), [TOS PHP.ID](https://www.php.id/tos.html), dokumentasi umum cPanel Composer, praktik Laravel di shared hosting. Dashboard akun [my.php.id/dashboard.html](https://my.php.id/dashboard.html) tidak bisa diinspeksi dari sini (error 500 / butuh login), jadi item bertanda "verifikasi di akun" wajib dicek Fiastara Arthanev di cPanel sebelum mengandalkannya.
 
 | Kebutuhan | Temuan | Catatan |
 |---|---|---|
@@ -312,7 +312,7 @@ Forum diskusi, SCORM, sertifikat, gamifikasi, pembelajaran adaptif, pembayaran b
 ## 14. Keputusan produk (jawaban pertanyaan terbuka sebelumnya)
 
 1. **Harga paket** bukan konstanta PRD. Super Admin melakukan CRUD penuh atas plan: interval bulanan/tahunan, harga, diskon % tahunan, add-on kelas online (flag + harga), kuota siswa, kuota storage. Nilai boleh diubah kapan saja tanpa rilis kode.
-2. **Bimbel KTN** (tenant pertama, milik Ka Yaya) mendapat **FreePass**: gratis, tidak pernah ditagih, tidak tunduk kedaluwarsa. Dimodelkan sebagai flag tenant (`is_freepass`) plus plan FreePass (harga 0) untuk kemudahan seed.
+2. **Bimbel KTN** (tenant pertama, milik Fiastara Arthanev) mendapat **FreePass**: gratis, tidak pernah ditagih, tidak tunduk kedaluwarsa. Dimodelkan sebagai flag tenant (`is_freepass`) plus plan FreePass (harga 0) untuk kemudahan seed.
 3. **Hosting produksi:** shared cPanel PHP.ID, dashboard [my.php.id](https://my.php.id/dashboard.html), paket Premium/Unlimited, SSL sudah aktif di domain existing `fiastaraa.co-id.id`. Domain produksi yang direncanakan: **arthanev.lms.id**. Rencana deploy dan identifikasi tenant path-based: bagian 7. Rekomendasi VPS kecil saat skala tumbuh: bagian 7.
 4. **Langganan kedaluwarsa:** masa pemberitahuan/tenggang **3 bulan** (akses tetap penuh + pengingat), setelah itu **diblokir penuh** (tidak ada akses, termasuk Admin Tenant). Bukan mode baca-saja. FreePass dikecualikan.
 5. **Login siswa:** username yang diberikan admin saat pendaftaran; email tidak wajib. Staf login dengan email.
