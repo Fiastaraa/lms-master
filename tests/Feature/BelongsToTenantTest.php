@@ -3,6 +3,7 @@
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
+use App\Tenancy\TenantMismatchException;
 
 it('filters tenant-owned records to the active tenant', function () {
     $tenantA = Tenant::factory()->create();
@@ -33,19 +34,33 @@ it('fills tenant_id when a record is created inside a tenant context', function 
         ->and($user->username)->toBe('siswa01');
 });
 
-it('does not overwrite an explicit tenant_id', function () {
+it('rejects an explicit tenant_id from another tenant', function () {
     $tenantA = Tenant::factory()->create();
     $tenantB = Tenant::factory()->create();
     TenantContext::set($tenantA);
 
-    $user = User::query()->create([
+    expect(fn () => User::query()->create([
         'tenant_id' => $tenantB->id,
         'name' => 'Staf B',
         'email' => 'staf@b.test',
         'password' => 'password',
+    ]))->toThrow(TenantMismatchException::class);
+
+    expect(User::query()->withoutGlobalScope('tenant')->where('email', 'staf@b.test')->exists())->toBeFalse();
+});
+
+it('keeps an explicit tenant_id when it matches the active tenant', function () {
+    $tenant = Tenant::factory()->create();
+    TenantContext::set($tenant);
+
+    $user = User::query()->create([
+        'tenant_id' => $tenant->id,
+        'name' => 'Staf Sama',
+        'email' => 'sama@ktn.test',
+        'password' => 'password',
     ]);
 
-    expect($user->tenant_id)->toBe($tenantB->id);
+    expect($user->tenant_id)->toBe($tenant->id);
 });
 
 it('does not filter or assign a tenant when no tenant is active', function () {

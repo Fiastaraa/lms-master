@@ -29,9 +29,7 @@ class TenantAdminProvisioner
             ]);
         }
 
-        $emailTaken = User::query()
-            ->withoutGlobalScope('tenant')
-            ->where('tenant_id', $tenant->id)
+        $emailTaken = TenantQuery::forTenant(User::class, $tenant->id)
             ->where('email', $email)
             ->exists();
 

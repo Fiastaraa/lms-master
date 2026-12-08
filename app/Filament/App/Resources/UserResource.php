@@ -9,6 +9,7 @@ use App\Filament\App\Resources\UserResource\ResetUserPassword;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\Username;
+use App\Tenancy\TenantQuery;
 use App\Users\PasswordSetup;
 use App\Users\UserDirectory;
 use Filament\Facades\Filament;
@@ -120,10 +121,15 @@ class UserResource extends Resource
                                     $fail(Username::MESSAGE);
                                 }
 
-                                $tenantId = Filament::getTenant()?->getKey();
-                                $taken = User::query()
-                                    ->withoutGlobalScope('tenant')
-                                    ->where('tenant_id', $tenantId)
+                                $tenant = Filament::getTenant();
+
+                                if (! $tenant instanceof Tenant) {
+                                    $fail('Bimbel tidak aktif.');
+
+                                    return;
+                                }
+
+                                $taken = TenantQuery::forTenant(User::class, $tenant->getKey())
                                     ->where('username', $username)
                                     ->when($record, fn (Builder $query) => $query->whereKeyNot($record->id))
                                     ->exists();
@@ -154,10 +160,15 @@ class UserResource extends Resource
                                     $fail('Email tidak valid.');
                                 }
 
-                                $tenantId = Filament::getTenant()?->getKey();
-                                $taken = User::query()
-                                    ->withoutGlobalScope('tenant')
-                                    ->where('tenant_id', $tenantId)
+                                $tenant = Filament::getTenant();
+
+                                if (! $tenant instanceof Tenant) {
+                                    $fail('Bimbel tidak aktif.');
+
+                                    return;
+                                }
+
+                                $taken = TenantQuery::forTenant(User::class, $tenant->getKey())
                                     ->where('email', $email)
                                     ->when($record, fn (Builder $query) => $query->whereKeyNot($record->id))
                                     ->exists();
@@ -188,9 +199,7 @@ class UserResource extends Resource
                             setPermissionsTeamId($tenant->id);
 
                             try {
-                                return User::query()
-                                    ->withoutGlobalScope('tenant')
-                                    ->where('tenant_id', $tenant->id)
+                                return TenantQuery::forTenant(User::class, $tenant->id)
                                     ->role(RoleName::Mentor->value)
                                     ->orderBy('name')
                                     ->pluck('name', 'id')

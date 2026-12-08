@@ -402,6 +402,7 @@ it('enforces the plan student limit, including freepass, and ignores inactive st
         'is_freepass' => true,
         'slug' => 'bimbel-bebas',
     ]);
+    TenantContext::forget();
     $freeAdmin = makeStaff($freeTenant, RoleName::AdminTenant);
     $freeQuota = app(StudentQuota::class);
 
@@ -425,6 +426,7 @@ it('enforces the plan student limit, including freepass, and ignores inactive st
     expect(User::query()->withoutGlobalScope('tenant')->where('username', 'bebas.dua')->exists())->toBeFalse()
         ->and($freeQuota->blockedMessage($freeTenant->fresh(), 1, 1))->toContain('Status FreePass tidak menambah kuota.');
 
+    TenantContext::forget();
     $other = Tenant::factory()->create(['plan_id' => $plan->id]);
     $otherAdmin = makeStaff($other, RoleName::AdminTenant);
     app(TenantUserManager::class)->create($otherAdmin, $other, studentInput(['username' => 'milik.lain']));

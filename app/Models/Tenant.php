@@ -4,6 +4,10 @@ namespace App\Models;
 
 use App\Authorization\RoleName;
 use App\Enums\TenantStatus;
+use App\Support\TenantContext;
+use App\Tenancy\TenantLogo;
+use App\Tenancy\TenantMismatchException;
+use App\Tenancy\TenantQuery;
 use Database\Factories\TenantFactory;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasName;
@@ -90,9 +94,7 @@ class Tenant extends Model implements HasAvatar, HasName
         setPermissionsTeamId($this->id);
 
         try {
-            return User::query()
-                ->withoutGlobalScope('tenant')
-                ->where('tenant_id', $this->id)
+            return TenantQuery::forTenant(User::class, $this->id)
                 ->role(RoleName::AdminTenant->value)
                 ->orderBy('id')
                 ->first();
@@ -118,14 +120,46 @@ class Tenant extends Model implements HasAvatar, HasName
             }
         });
 
+        static::updating(function (Tenant $tenant): void {
+            $contextId = TenantContext::id();
+
+            if ($contextId !== null && (int) $tenant->getKey() !== $contextId) {
+                throw new TenantMismatchException('Data itu milik bimbel lain.');
+            }
+
+            if ($contextId !== null && $tenant->isDirty('logo_path')) {
+                $tenant->logo_path = TenantLogo::ownedPath($tenant, $tenant->logo_path);
+            }
+        });
+
+        static::saved(function (Tenant $tenant): void {
+            if (! $tenant->wasRecentlyCreated && ! $tenant->wasChanged('logo_path')) {
+                return;
+            }
+
+            $path = $tenant->logo_path;
+
+            if (! is_string($path) || $path === '') {
+                return;
+            }
+
+            if (TenantLogo::isOwned($tenant, $path)) {
+                return;
+            }
+
+            $moved = TenantLogo::relocate($tenant, $path);
+
+            $tenant->forceFill([
+                'logo_path' => $moved,
+            ])->saveQuietly();
+        });
+
         static::deleting(function (Tenant $tenant): void {
             $previousTeam = getPermissionsTeamId();
             setPermissionsTeamId($tenant->id);
 
             try {
-                User::query()
-                    ->withoutGlobalScope('tenant')
-                    ->where('tenant_id', $tenant->id)
+                TenantQuery::forTenant(User::class, $tenant->id)
                     ->orderBy('id')
                     ->each(function (User $user): void {
                         $user->syncRoles([]);
@@ -137,8 +171,8 @@ class Tenant extends Model implements HasAvatar, HasName
                 auth()->user()?->unsetRelation('permissions');
             }
 
-            if (filled($tenant->logo_path)) {
-                Storage::disk((string) config('lms.uploads.logo_disk'))->delete($tenant->logo_path);
+            if (TenantLogo::isOwned($tenant, $tenant->logo_path)) {
+                Storage::disk(TenantLogo::disk())->delete((string) $tenant->logo_path);
             }
         });
     }

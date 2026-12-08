@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\SetPasswordNotification;
 use App\Quota\StudentQuota;
 use App\Rules\Username;
+use App\Tenancy\TenantQuery;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -382,17 +383,13 @@ class TenantUserManager
     private function syncAssignments(User $actor, Tenant $tenant, User $user, RoleName $role, array $input): void
     {
         if ($role !== RoleName::Mentor) {
-            MentorAssignment::query()
-                ->withoutGlobalScope('tenant')
-                ->where('tenant_id', $tenant->id)
+            TenantQuery::forTenant(MentorAssignment::class, $tenant->id)
                 ->where('mentor_id', $user->id)
                 ->delete();
         }
 
         if ($role !== RoleName::Siswa) {
-            MentorAssignment::query()
-                ->withoutGlobalScope('tenant')
-                ->where('tenant_id', $tenant->id)
+            TenantQuery::forTenant(MentorAssignment::class, $tenant->id)
                 ->where('student_id', $user->id)
                 ->delete();
 
@@ -415,9 +412,7 @@ class TenantUserManager
             ]);
         }
 
-        $current = MentorAssignment::query()
-            ->withoutGlobalScope('tenant')
-            ->where('tenant_id', $tenant->id)
+        $current = TenantQuery::forTenant(MentorAssignment::class, $tenant->id)
             ->where('student_id', $user->id)
             ->pluck('mentor_id')
             ->map(fn (mixed $id): int => (int) $id)
@@ -444,9 +439,7 @@ class TenantUserManager
             ]);
         }
 
-        $found = User::query()
-            ->withoutGlobalScope('tenant')
-            ->where('tenant_id', $tenant->id)
+        $found = TenantQuery::forTenant(User::class, $tenant->id)
             ->whereIn('id', $next->all())
             ->role(RoleName::Mentor->value)
             ->pluck('id');
@@ -457,9 +450,7 @@ class TenantUserManager
             ]);
         }
 
-        MentorAssignment::query()
-            ->withoutGlobalScope('tenant')
-            ->where('tenant_id', $tenant->id)
+        TenantQuery::forTenant(MentorAssignment::class, $tenant->id)
             ->where('student_id', $user->id)
             ->delete();
 

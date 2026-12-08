@@ -199,9 +199,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
      */
     public function mentees(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'mentor_student', 'mentor_id', 'student_id')
-            ->withPivot('tenant_id')
-            ->withTimestamps();
+        return $this->assignments('mentor_id', 'student_id');
     }
 
     /**
@@ -209,9 +207,27 @@ class User extends Authenticatable implements FilamentUser, HasTenants
      */
     public function mentors(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'mentor_student', 'student_id', 'mentor_id')
+        return $this->assignments('student_id', 'mentor_id');
+    }
+
+    /**
+     * Pivot hanya mengikut sertakan user yang tenant-nya sama dengan baris pivot
+     * dan dengan induk relasinya. Baris yang disisipkan lintas tenant tidak ikut terbaca.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    private function assignments(string $parentKey, string $relatedKey): BelongsToMany
+    {
+        $pivot = 'mentor_student';
+        $users = $this->getTable();
+
+        return $this->belongsToMany(User::class, $pivot, $parentKey, $relatedKey)
             ->withPivot('tenant_id')
-            ->withTimestamps();
+            ->withTimestamps()
+            ->whereColumn($pivot.'.tenant_id', $users.'.tenant_id')
+            ->whereRaw(
+                $pivot.'.tenant_id = (select tenant_id from '.$users.' as assignment_parent where assignment_parent.id = '.$pivot.'.'.$parentKey.')'
+            );
     }
 
     private static function blankToNull(?string $value, bool $lower): ?string

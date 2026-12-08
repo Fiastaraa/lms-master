@@ -7,6 +7,7 @@ use App\Filament\App\Pages\Profile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantDestination;
+use App\Tenancy\TenantLogo;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
@@ -52,22 +53,23 @@ it('sends guests from the tenant panel to the tenant login', function () {
 
 it('shows the tenant name, logo, and admin tenant menus', function () {
     Storage::fake('public');
-    Storage::disk('public')->put('tenant-logos/logo.png', 'logo');
 
     $tenant = Tenant::factory()->create([
         'name' => 'Bimbel KTN',
         'slug' => 'bimbel-ktn',
-        'logo_path' => 'tenant-logos/logo.png',
         'primary_color' => '#123456',
         'secondary_color' => '#654321',
     ]);
+    $logo = TenantLogo::directory($tenant).'/logo.png';
+    Storage::disk('public')->put($logo, 'logo');
+    $tenant->update(['logo_path' => $logo]);
     $admin = panelStaff($tenant, RoleName::AdminTenant, ['name' => 'Admin KTN']);
 
     $this->actingAs($admin)
         ->get('/bimbel-ktn/admin')
         ->assertOk()
         ->assertSee('Bimbel KTN')
-        ->assertSee('tenant-logos/logo.png')
+        ->assertSee($logo)
         ->assertSee('#123456')
         ->assertSee('Pengaturan')
         ->assertSee('Paket')

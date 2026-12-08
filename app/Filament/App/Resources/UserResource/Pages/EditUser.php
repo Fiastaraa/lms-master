@@ -55,7 +55,6 @@ class EditUser extends EditRecord
         $data['account_kind'] = $role === RoleName::Siswa ? 'siswa' : 'staf';
         $data['role'] = $role?->value;
         $data['mentor_ids'] = $record->mentors()
-            ->withoutGlobalScope('tenant')
             ->pluck('users.id')
             ->all();
 
