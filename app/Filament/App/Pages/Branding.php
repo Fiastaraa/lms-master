@@ -4,7 +4,9 @@ namespace App\Filament\App\Pages;
 
 use App\Filament\Schemas\TenantBrandingFields;
 use App\Filament\Support\ChecksPermissions;
+use App\Filament\Support\FormValidation;
 use App\Models\Tenant;
+use App\Tenancy\TenantLogo;
 use Filament\Facades\Filament;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -60,18 +62,16 @@ class Branding extends Page implements HasForms
 
     public function save(): void
     {
-        $data = $this->form->getState();
-        $logo = $data['logo_path'] ?? null;
+        FormValidation::pass(function (): void {
+            $data = $this->form->getState();
+            $tenant = $this->tenant();
 
-        if (is_array($logo)) {
-            $logo = $logo[0] ?? null;
-        }
-
-        $this->tenant()->update([
-            'logo_path' => is_string($logo) && $logo !== '' ? $logo : null,
-            'primary_color' => $data['primary_color'] ?? null,
-            'secondary_color' => $data['secondary_color'] ?? null,
-        ]);
+            $tenant->update([
+                'logo_path' => TenantLogo::ownedPath($tenant, $data['logo_path'] ?? null),
+                'primary_color' => $data['primary_color'] ?? null,
+                'secondary_color' => $data['secondary_color'] ?? null,
+            ]);
+        });
 
         Notification::make()
             ->title('Branding disimpan.')

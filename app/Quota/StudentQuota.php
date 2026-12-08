@@ -5,6 +5,7 @@ namespace App\Quota;
 use App\Authorization\RoleName;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\TenantQuery;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,9 +29,7 @@ class StudentQuota
         setPermissionsTeamId($tenant->id);
 
         try {
-            return User::query()
-                ->withoutGlobalScope('tenant')
-                ->where('tenant_id', $tenant->id)
+            return TenantQuery::forTenant(User::class, $tenant->id)
                 ->where('is_active', true)
                 ->role(RoleName::Siswa->value)
                 ->count();

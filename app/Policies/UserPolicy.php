@@ -7,6 +7,7 @@ use App\Authorization\RoleGrant;
 use App\Authorization\RoleName;
 use App\Models\MentorAssignment;
 use App\Models\User;
+use App\Tenancy\TenantQuery;
 
 class UserPolicy
 {
@@ -134,9 +135,7 @@ class UserPolicy
 
     private function isMentee(User $mentor, User $student): bool
     {
-        return MentorAssignment::query()
-            ->withoutGlobalScope('tenant')
-            ->where('tenant_id', $mentor->tenant_id)
+        return TenantQuery::forTenant(MentorAssignment::class, (int) $mentor->tenant_id)
             ->where('mentor_id', $mentor->id)
             ->where('student_id', $student->id)
             ->exists();

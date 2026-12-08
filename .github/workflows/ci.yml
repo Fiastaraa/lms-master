@@ -65,5 +65,7 @@ jobs:
         run: |
           php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "password"))->exec("CREATE DATABASE IF NOT EXISTS lms_master_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");'
 
+      # Isolasi antar tenant (tests/Feature/TenantIsolationTest.php) ikut suite ini
+      # dan wajib hijau sebelum merge.
       - name: Test
         run: php artisan test

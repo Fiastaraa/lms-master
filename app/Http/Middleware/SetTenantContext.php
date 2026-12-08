@@ -25,6 +25,10 @@ class SetTenantContext
         $request->route()?->setParameter('tenant', $tenant);
         TenantContext::set($tenant);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            TenantContext::forget();
+        }
     }
 }

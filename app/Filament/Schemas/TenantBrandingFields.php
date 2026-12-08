@@ -2,7 +2,10 @@
 
 namespace App\Filament\Schemas;
 
+use App\Models\Tenant;
 use App\Rules\HexColor;
+use App\Tenancy\TenantLogo;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 
@@ -16,8 +19,20 @@ class TenantBrandingFields
         return [
             FileUpload::make('logo_path')
                 ->label('Logo')
-                ->disk((string) config('lms.uploads.logo_disk'))
-                ->directory((string) config('lms.uploads.logo_directory'))
+                ->disk(TenantLogo::disk())
+                ->directory(function (?Tenant $record = null): string {
+                    if ($record instanceof Tenant && $record->exists) {
+                        return TenantLogo::directory($record);
+                    }
+
+                    $tenant = Filament::getTenant();
+
+                    if ($tenant instanceof Tenant && $tenant->exists) {
+                        return TenantLogo::directory($tenant);
+                    }
+
+                    return TenantLogo::pendingDirectory();
+                })
                 ->visibility('public')
                 ->image()
                 ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])

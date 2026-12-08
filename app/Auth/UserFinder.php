@@ -5,6 +5,7 @@ namespace App\Auth;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\Username;
+use App\Tenancy\TenantQuery;
 
 class UserFinder
 {
@@ -16,13 +17,9 @@ class UserFinder
             return null;
         }
 
-        $query = User::query()->withoutGlobalScope('tenant');
-
-        if ($tenant === null) {
-            $query->whereNull('tenant_id');
-        } else {
-            $query->where('tenant_id', $tenant->id);
-        }
+        $query = $tenant === null
+            ? TenantQuery::forPlatform(User::class)
+            : TenantQuery::forTenant(User::class, $tenant->id);
 
         if (str_contains($identifier, '@')) {
             return $query->where('email', $identifier)->first();
@@ -39,14 +36,10 @@ class UserFinder
             return null;
         }
 
-        $query = User::query()->withoutGlobalScope('tenant')->where('email', $email);
+        $query = $tenant === null
+            ? TenantQuery::forPlatform(User::class)
+            : TenantQuery::forTenant(User::class, $tenant->id);
 
-        if ($tenant === null) {
-            $query->whereNull('tenant_id');
-        } else {
-            $query->where('tenant_id', $tenant->id);
-        }
-
-        return $query->first();
+        return $query->where('email', $email)->first();
     }
 }
