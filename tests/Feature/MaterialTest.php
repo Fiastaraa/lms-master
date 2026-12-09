@@ -86,8 +86,10 @@ it('lets an assigned teacher manage materials and keeps kurikulum read only', fu
     $this->get('/bimbel-ktn/admin/courses/'.$course->id.'/modules/'.$module->id.'/materials')->assertOk();
     $this->get('/bimbel-ktn/admin/courses/'.$hidden->id.'/modules/'.$other->id.'/materials')->assertNotFound();
 
-    expect($guru->can('create', Material::class))->toBeTrue()
-        ->and($kurikulum->can('create', Material::class))->toBeFalse()
+    expect($guru->can('create', Material::class))->toBeFalse()
+        ->and($guru->can('create', [Material::class, $module]))->toBeTrue()
+        ->and($guru->can('create', [Material::class, $other]))->toBeFalse()
+        ->and($kurikulum->can('create', [Material::class, $module]))->toBeFalse()
         ->and(app(MaterialAccess::class)->canCreate($kurikulum, $module))->toBeFalse()
         ->and(app(MaterialAccess::class)->canCreate($guru, $module))->toBeTrue()
         ->and(app(MaterialAccess::class)->canCreate($guru, $other))->toBeFalse();
@@ -395,4 +397,46 @@ it('rejects an oversized pdf and a pdf that would exceed the storage quota with 
     $fullCourse->forceFill(['cover_path' => $cover])->saveQuietly();
 
     expect($quota->usedBytes($fullTenant))->toBeGreaterThan(900 * 1024);
+});
+
+it('opens the material form through a real livewire request', function () {
+    $tenant = Tenant::factory()->create(['slug' => 'bimbel-materi']);
+    $course = Course::factory()->forTenant($tenant)->create();
+    $module = Module::query()->create([
+        'tenant_id' => $tenant->id,
+        'course_id' => $course->id,
+        'title' => 'Bab',
+    ]);
+    actingAsTenantUser(RoleName::AdminTenant, $tenant);
+
+    $html = $this->get('/bimbel-materi/admin/courses/'.$course->id.'/modules/'.$module->id.'/materials')
+        ->assertOk()
+        ->getContent();
+
+    $snapshot = null;
+
+    preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+
+    foreach ($matches[1] as $raw) {
+        $json = html_entity_decode($raw, ENT_QUOTES);
+        $data = json_decode($json, true);
+
+        if (str_contains((string) ($data['memo']['name'] ?? ''), 'materials-relation-manager')) {
+            $snapshot = $json;
+        }
+    }
+
+    expect($snapshot)->not->toBeNull();
+
+    $this->postJson('/livewire/update', [
+        'components' => [[
+            'snapshot' => $snapshot,
+            'updates' => [],
+            'calls' => [[
+                'path' => '',
+                'method' => 'mountTableAction',
+                'params' => ['create'],
+            ]],
+        ]],
+    ])->assertOk();
 });

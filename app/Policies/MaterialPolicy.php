@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Authorization\ActorPermission;
 use App\Materials\MaterialAccess;
 use App\Models\Material;
+use App\Models\Module;
 use App\Models\User;
 
 class MaterialPolicy
@@ -21,10 +22,14 @@ class MaterialPolicy
         return $this->access->canView($actor, $material);
     }
 
-    public function create(User $actor): bool
+    public function create(User $actor, mixed $module = null): bool
     {
-        return ActorPermission::check($actor, 'material.create')
-            || ActorPermission::check($actor, 'material.create_assigned');
+        if ($module instanceof Module) {
+            return $this->access->canCreate($actor, $module);
+        }
+
+        return $actor->tenant_id !== null
+            && ActorPermission::check($actor, 'material.create');
     }
 
     public function update(User $actor, Material $material): bool
@@ -37,9 +42,18 @@ class MaterialPolicy
         return $this->access->canDelete($actor, $material);
     }
 
-    public function reorder(User $actor): bool
+    public function reorder(User $actor, mixed $module = null): bool
     {
-        return ActorPermission::check($actor, 'material.update')
-            || ActorPermission::check($actor, 'material.update_assigned');
+        if ($module instanceof Module) {
+            return $this->access->canReorder($actor, $module);
+        }
+
+        return $actor->tenant_id !== null
+            && ActorPermission::check($actor, 'material.update');
+    }
+
+    public function stream(User $actor, Material $material): bool
+    {
+        return $this->access->canStream($actor, $material);
     }
 }

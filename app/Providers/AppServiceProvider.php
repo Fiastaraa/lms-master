@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\App\Resources\CourseResource\RelationManagers\MaterialsRelationManager;
 use App\Filament\Routing\RewriteAppPanelPaths;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -18,6 +19,7 @@ use App\Policies\UserPolicy;
 use App\Tenancy\IsolateQueuedJobs;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,6 +43,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Enrollment::class, EnrollmentPolicy::class);
         Gate::policy(Material::class, MaterialPolicy::class);
         (new IsolateQueuedJobs)->register();
+
+        // Halaman materi menaruh relation manager sebagai komponen Livewire terpisah.
+        // Nama itu tidak ikut daftar relasi CourseResource, jadi /livewire/update tidak menemukannya.
+        Livewire::component(
+            'app.filament.app.resources.course-resource.relation-managers.materials-relation-manager',
+            MaterialsRelationManager::class,
+        );
 
         $this->app->booted(function (): void {
             RewriteAppPanelPaths::apply();

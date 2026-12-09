@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Materials\MaterialAccess;
 use App\Materials\MaterialFile;
 use App\Models\Material;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantQuery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,7 +23,7 @@ class MaterialFileController extends Controller
             abort(403);
         }
 
-        if (! $user instanceof User || ! app(MaterialAccess::class)->canStream($user, $row)) {
+        if (! $user instanceof User || ! Gate::forUser($user)->allows('stream', $row)) {
             abort(403);
         }
 

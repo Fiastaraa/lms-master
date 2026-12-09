@@ -40,12 +40,19 @@ class Module extends Model
     protected static function booted(): void
     {
         static::saving(function (Module $module): void {
-            $tenantId = (int) $module->tenant_id;
             $course = TenantQuery::findAny(Course::class, (int) $module->course_id);
+
+            // Permintaan Livewire panel tidak lewat middleware tenant, jadi tenant_id
+            // sering kosong. Modul mengikuti bimbel kursus induknya.
+            if ($module->tenant_id === null && $course instanceof Course) {
+                $module->tenant_id = $course->tenant_id;
+            }
+
+            $tenantId = (int) $module->tenant_id;
 
             if (! $course instanceof Course || (int) $course->tenant_id !== $tenantId) {
                 throw ValidationException::withMessages([
-                    'course_id' => 'Modul harus berada di kursus bimbel yang sama.',
+                    'title' => 'Modul harus berada di kursus bimbel yang sama.',
                 ]);
             }
 
