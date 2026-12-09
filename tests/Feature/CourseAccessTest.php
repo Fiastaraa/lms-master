@@ -354,3 +354,23 @@ it('lets admin and kurikulum manage modules and keeps the new order', function (
         ->and(TenantQuery::findAny(Material::class, $material->id))->toBeNull()
         ->and($course->modules()->pluck('title')->all())->toBe(['Sel', 'Jaringan']);
 });
+
+it('saves a module from the panel when the request has no tenant context', function () {
+    $tenant = Tenant::factory()->create(['slug' => 'bimbel-ktn']);
+    $course = Course::factory()->forTenant($tenant)->create(['title' => 'Fisika']);
+    actingAsTenantUser(RoleName::AdminTenant, $tenant);
+    TenantContext::forget();
+
+    Livewire::test(ModulesRelationManager::class, [
+        'ownerRecord' => $course,
+        'pageClass' => EditCourse::class,
+    ])->callTableAction('create', data: [
+        'title' => 'Gerak',
+    ])->assertHasNoTableActionErrors();
+
+    $module = Module::query()->where('title', 'Gerak')->first();
+
+    expect($module)->not->toBeNull()
+        ->and($module->tenant_id)->toBe($tenant->id)
+        ->and($module->course_id)->toBe($course->id);
+});
