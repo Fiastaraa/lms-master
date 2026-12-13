@@ -56,6 +56,14 @@
                                 <div class="progress-fill" style="width: {{ $progressPercent }}%;"></div>
                             </div>
                         </div>
+
+                        <a
+                            href="{{ route('tenant.courses.show', ['tenant' => $tenant, 'course' => $course]) }}"
+                            class="btn btn-primary"
+                            style="margin-top: 8px; width: 100%;"
+                        >
+                            Buka kursus
+                        </a>
                     </div>
                 </article>
             @endforeach

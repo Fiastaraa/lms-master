@@ -2,11 +2,9 @@
 
 namespace App\Livewire\Student;
 
-use App\Authorization\RoleName;
+use App\Livewire\Student\Concerns\AuthorizesStudent;
 use App\Models\Course;
 use App\Models\Tenant;
-use App\Models\User;
-use App\Support\TenantAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
@@ -15,17 +13,20 @@ use Livewire\Component;
  */
 class MyCourses extends Component
 {
+    use AuthorizesStudent;
+
     public int $tenantId;
 
     public function mount(int $tenantId): void
     {
         $this->tenantId = $tenantId;
-        $this->authorizeStudent();
+        $this->authorizeStudent($this->tenantId);
     }
 
     public function render(): View
     {
-        $student = $this->authorizeStudent();
+        $student = $this->authorizeStudent($this->tenantId);
+        $tenant = Tenant::query()->findOrFail($this->tenantId);
 
         $courses = Course::query()
             ->visibleTo($student)
@@ -35,25 +36,8 @@ class MyCourses extends Component
             ->get();
 
         return view('livewire.student.my-courses', [
+            'tenant' => $tenant,
             'courses' => $courses,
         ]);
-    }
-
-    private function authorizeStudent(): User
-    {
-        $user = auth()->user();
-
-        abort_unless(
-            $user instanceof User
-            && (int) $user->tenant_id === $this->tenantId
-            && $user->roleName() === RoleName::Siswa
-            && app(TenantAccess::class)->denialReasonFor($user) === null,
-            403,
-            'Halaman ini khusus untuk siswa.'
-        );
-
-        Tenant::query()->findOrFail($this->tenantId);
-
-        return $user;
     }
 }
