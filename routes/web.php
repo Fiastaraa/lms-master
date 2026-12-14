@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\TenantLoginController;
 use App\Http\Controllers\Auth\TenantPasswordResetController;
 use App\Http\Controllers\MaterialFileController;
 use App\Http\Controllers\StudentCourseController;
+use App\Http\Controllers\StudentQuizController;
 use App\Http\Middleware\EnsureTenantMember;
 use App\Http\Middleware\SetPermissionTeam;
 use App\Http\Middleware\SetTenantContext;
@@ -28,6 +29,9 @@ Route::middleware(SetTenantContext::class)
         Route::middleware(['auth', SetPermissionTeam::class, EnsureTenantMember::class])->group(function () {
             Route::get('/', [TenantHomeController::class, 'show'])->name('tenant.home');
             Route::get('courses/{course:slug}', StudentCourseController::class)->name('tenant.courses.show');
+            Route::get('courses/{course:slug}/quizzes/{quiz}', StudentQuizController::class)
+                ->whereNumber('quiz')
+                ->name('tenant.quizzes.show');
             Route::get('materials/{material}', MaterialFileController::class)
                 ->whereNumber('material')
                 ->name('tenant.materials.show');

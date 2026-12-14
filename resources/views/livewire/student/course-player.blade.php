@@ -88,7 +88,10 @@
                                             $isQuizPassed = in_array($quiz->id, $passedQuizIds, true);
                                         @endphp
                                         <li>
-                                            <div class="material-item quiz-sidebar-item">
+                                            <a
+                                                href="{{ route('tenant.quizzes.show', ['tenant' => $tenant, 'course' => $course, 'quiz' => $quiz]) }}"
+                                                class="material-item quiz-sidebar-item"
+                                            >
                                                 <span
                                                     class="completion-dot {{ $isQuizPassed ? 'is-done' : '' }}"
                                                     data-quiz-indicator="{{ $isQuizPassed ? 'done' : 'pending' }}"
@@ -101,9 +104,11 @@
                                                 </span>
                                                 <span class="material-item-text">
                                                     <span class="material-item-title">{{ $quiz->title }}</span>
-                                                    <span class="material-item-type">Kuis &middot; Lulus {{ $quiz->pass_score }}%</span>
+                                                    <span class="material-item-type">
+                                                        Kuis &middot; {{ $isQuizPassed ? 'Lulus' : 'Lulus '.$quiz->pass_score.'%' }}
+                                                    </span>
                                                 </span>
-                                            </div>
+                                            </a>
                                         </li>
                                     @endforeach
                                 </ul>
