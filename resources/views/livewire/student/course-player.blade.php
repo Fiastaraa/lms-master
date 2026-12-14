@@ -11,6 +11,23 @@
         @if ($course->teachers->isNotEmpty())
             <p class="course-banner-meta">Pengajar: {{ $course->teachers->pluck('name')->implode(', ') }}</p>
         @endif
+
+        <div class="progress-block progress-block--banner">
+            <div class="progress-header">
+                <span>Progres belajar ({{ $progress['completed_items'] }}/{{ $progress['total_items'] }} selesai)</span>
+                <span>{{ $progress['percentage'] }}%</span>
+            </div>
+            <div
+                class="progress-track"
+                role="progressbar"
+                aria-label="Progres belajar {{ $course->title }}"
+                aria-valuenow="{{ $progress['percentage'] }}"
+                aria-valuemin="0"
+                aria-valuemax="100"
+            >
+                <div class="progress-fill" style="width: {{ $progress['percentage'] }}%;"></div>
+            </div>
+        </div>
     </section>
 
     @if ($modules->isEmpty())
@@ -27,40 +44,75 @@
                     <div class="module-group">
                         <h3 class="module-title">{{ $loop->iteration }}. {{ $module->title }}</h3>
 
-                        @if ($module->materials->isEmpty())
-                            <p class="module-empty">Belum ada materi di modul ini.</p>
+                        @if ($module->materials->isEmpty() && $module->quizzes->isEmpty())
+                            <p class="module-empty">Belum ada materi atau kuis di modul ini.</p>
                         @else
-                            <ul class="material-list">
-                                @foreach ($module->materials as $material)
-                                    @php
-                                        $isActive = $activeMaterial && $activeMaterial->id === $material->id;
-                                        $isCompleted = in_array($material->id, $completedMaterialIds, true);
-                                    @endphp
-                                    <li>
-                                        <button
-                                            type="button"
-                                            wire:click="selectMaterial({{ $material->id }})"
-                                            class="material-item {{ $isActive ? 'is-active' : '' }}"
-                                            @if ($isActive) aria-current="page" @endif
-                                        >
-                                            <span
-                                                class="completion-dot {{ $isCompleted ? 'is-done' : '' }}"
-                                                data-completion-indicator="{{ $isCompleted ? 'done' : 'pending' }}"
-                                                title="{{ $isCompleted ? 'Selesai' : 'Belum selesai' }}"
-                                                aria-label="{{ $isCompleted ? 'Selesai' : 'Belum selesai' }}"
+                            @if ($module->materials->isNotEmpty())
+                                <ul class="material-list">
+                                    @foreach ($module->materials as $material)
+                                        @php
+                                            $isActive = $activeMaterial && $activeMaterial->id === $material->id;
+                                            $isCompleted = in_array($material->id, $completedMaterialIds, true);
+                                        @endphp
+                                        <li>
+                                            <button
+                                                type="button"
+                                                wire:click="selectMaterial({{ $material->id }})"
+                                                class="material-item {{ $isActive ? 'is-active' : '' }}"
+                                                @if ($isActive) aria-current="page" @endif
                                             >
-                                                @if ($isCompleted)
-                                                    &#10003;
-                                                @endif
-                                            </span>
-                                            <span class="material-item-text">
-                                                <span class="material-item-title">{{ $material->title }}</span>
-                                                <span class="material-item-type">{{ $material->type->label() }}</span>
-                                            </span>
-                                        </button>
-                                    </li>
-                                @endforeach
-                            </ul>
+                                                <span
+                                                    class="completion-dot {{ $isCompleted ? 'is-done' : '' }}"
+                                                    data-completion-indicator="{{ $isCompleted ? 'done' : 'pending' }}"
+                                                    title="{{ $isCompleted ? 'Selesai' : 'Belum selesai' }}"
+                                                    aria-label="{{ $isCompleted ? 'Selesai' : 'Belum selesai' }}"
+                                                >
+                                                    @if ($isCompleted)
+                                                        &#10003;
+                                                    @endif
+                                                </span>
+                                                <span class="material-item-text">
+                                                    <span class="material-item-title">{{ $material->title }}</span>
+                                                    <span class="material-item-type">{{ $material->type->label() }}</span>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+
+                            @if ($module->quizzes->isNotEmpty())
+                                <ul class="material-list quiz-sidebar-list">
+                                    @foreach ($module->quizzes as $quiz)
+                                        @php
+                                            $isQuizPassed = in_array($quiz->id, $passedQuizIds, true);
+                                        @endphp
+                                        <li>
+                                            <a
+                                                href="{{ route('tenant.quizzes.show', ['tenant' => $tenant, 'course' => $course, 'quiz' => $quiz]) }}"
+                                                class="material-item quiz-sidebar-item"
+                                            >
+                                                <span
+                                                    class="completion-dot {{ $isQuizPassed ? 'is-done' : '' }}"
+                                                    data-quiz-indicator="{{ $isQuizPassed ? 'done' : 'pending' }}"
+                                                    title="{{ $isQuizPassed ? 'Lulus' : 'Belum lulus' }}"
+                                                    aria-label="{{ $isQuizPassed ? 'Lulus' : 'Belum lulus' }}"
+                                                >
+                                                    @if ($isQuizPassed)
+                                                        &#10003;
+                                                    @endif
+                                                </span>
+                                                <span class="material-item-text">
+                                                    <span class="material-item-title">{{ $quiz->title }}</span>
+                                                    <span class="material-item-type">
+                                                        Kuis &middot; {{ $isQuizPassed ? 'Lulus' : 'Lulus '.$quiz->pass_score.'%' }}
+                                                    </span>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
                         @endif
                     </div>
                 @endforeach
@@ -103,6 +155,24 @@
                             ></iframe>
                         </div>
                     @endif
+
+                    @php
+                        $isActiveCompleted = in_array($activeMaterial->id, $completedMaterialIds, true);
+                    @endphp
+
+                    <div class="player-completion-bar">
+                        <button
+                            type="button"
+                            wire:click="markCompleted"
+                            class="btn {{ $isActiveCompleted ? 'btn-complete-done' : 'btn-complete' }}"
+                        >
+                            @if ($isActiveCompleted)
+                                &#10003; Sudah selesai
+                            @else
+                                Tandai selesai
+                            @endif
+                        </button>
+                    </div>
 
                     <nav class="player-nav" aria-label="Navigasi materi">
                         <button
