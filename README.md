@@ -46,6 +46,8 @@ php artisan db:seed
 php artisan serve
 ```
 
+Pratinjau tampilan (hanya `APP_ENV=local`): jalankan `php artisan db:seed --class=UiPreviewSeeder`, lalu buka <http://localhost:8000/tampilan> untuk galeri UI dan tombol masuk cepat per peran (kata sandi demo: `password`).
+
 Buka <http://localhost:8000/super/login> untuk super admin. Dari situ super admin mengelola tenant dan paket (harga serta kuota adalah data, bukan konstanta).
 
 Login tenant ada di `/{slug}/login`. Contoh tenant yang di-seed: <http://localhost:8000/bimbel-ktn/login>. Form itu menerima username atau email. Staf (admin tenant, kurikulum, guru, mentor) setelah masuk diarahkan ke `/{slug}/admin`. Siswa tetap di halaman `/{slug}`; mereka tidak masuk panel Filament. Username siswa: huruf kecil, angka, titik, dan garis bawah, panjang 3–30, unik per tenant (huruf besar dinormalisasi saat login). Lima percobaan gagal per menit mengunci login untuk identifier itu. Halaman lupa kata sandi selalu menjawab dengan kalimat yang sama. Tautan dikirim hanya jika akun punya email dan boleh masuk; akun tanpa email direset admin bimbel dari panel.

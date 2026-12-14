@@ -7,12 +7,16 @@ use App\Rules\HexColor;
 use App\Tenancy\TenantLogo;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Component;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Get;
+use Illuminate\Contracts\View\View;
 
 class TenantBrandingFields
 {
     /**
-     * @return list<ColorPicker|FileUpload>
+     * @return list<Component>
      */
     public static function make(): array
     {
@@ -40,11 +44,27 @@ class TenantBrandingFields
                 ->helperText('PNG, JPEG, atau WebP. Maksimal 2 MB. File disimpan di disk public hosting.'),
             ColorPicker::make('primary_color')
                 ->label('Warna utama')
+                ->live(onBlur: true)
                 ->rule(new HexColor)
-                ->helperText('Dipakai di panel. Halaman siswa menyusul.'),
+                ->helperText('Dipakai di panel dan halaman siswa (otomatis memakai warna default jika kontras terlalu rendah).'),
             ColorPicker::make('secondary_color')
                 ->label('Warna sekunder')
-                ->rule(new HexColor),
+                ->live(onBlur: true)
+                ->rule(new HexColor)
+                ->helperText('Dipakai sebagai aksen header, gradien banner, dan badge.'),
+            Placeholder::make('branding_preview')
+                ->label('Pratinjau Halaman Siswa')
+                ->content(function (Get $get, ?Tenant $record = null): View {
+                    $tenant = $record instanceof Tenant ? $record : Filament::getTenant();
+                    $tenantName = $tenant instanceof Tenant ? $tenant->name : (string) ($get('name') ?: config('app.name', 'LMS Master'));
+
+                    return view('filament.app.components.branding-preview', [
+                        'tenantName' => $tenantName,
+                        'logoUrl' => $tenant instanceof Tenant ? $tenant->logoUrl() : null,
+                        'rawPrimary' => $get('primary_color'),
+                        'rawSecondary' => $get('secondary_color'),
+                    ]);
+                }),
         ];
     }
 }

@@ -8,7 +8,10 @@ use App\Filament\App\Pages\ImportStudents;
 use App\Filament\App\Pages\Profile;
 use App\Filament\App\Resources\CourseResource;
 use App\Filament\App\Resources\UserResource;
+use App\Filament\App\Widgets\MentorMenteeProgressWidget;
 use App\Filament\App\Widgets\StudentQuotaWidget;
+use App\Filament\App\Widgets\TeacherStudentProgressWidget;
+use App\Filament\App\Widgets\TenantOverviewWidget;
 use App\Http\Middleware\EnsureFilamentTenantAccess;
 use App\Http\Middleware\SetPermissionTeam;
 use App\Models\Tenant;
@@ -66,6 +69,9 @@ class AppPanelProvider extends PanelProvider
             ])
             ->widgets([
                 StudentQuotaWidget::class,
+                TenantOverviewWidget::class,
+                TeacherStudentProgressWidget::class,
+                MentorMenteeProgressWidget::class,
                 Widgets\AccountWidget::class,
             ])
             ->userMenuItems([

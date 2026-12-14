@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -151,6 +152,15 @@ class Course extends Model
     public function visibleToStudent(bool $enrolled): bool
     {
         return CourseVisibility::studentCanView($this, $enrolled);
+    }
+
+    public function coverUrl(): ?string
+    {
+        if (blank($this->cover_path)) {
+            return null;
+        }
+
+        return Storage::disk(CourseCover::disk())->url($this->cover_path);
     }
 
     /**

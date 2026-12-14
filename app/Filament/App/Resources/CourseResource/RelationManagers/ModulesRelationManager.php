@@ -5,6 +5,7 @@ namespace App\Filament\App\Resources\CourseResource\RelationManagers;
 use App\Filament\App\Resources\CourseResource;
 use App\Models\Course;
 use App\Models\Module;
+use App\Models\Quiz;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -57,6 +58,14 @@ class ModulesRelationManager extends RelationManager
                     ->label('Materi')
                     ->icon('heroicon-o-document-text')
                     ->url(fn (Module $record): string => CourseResource::getUrl('materials', [
+                        'record' => $record->course_id,
+                        'module' => $record->getKey(),
+                    ])),
+                Tables\Actions\Action::make('quizzes')
+                    ->label('Kuis')
+                    ->icon('heroicon-o-academic-cap')
+                    ->visible(fn (): bool => auth()->user()?->can('viewAny', Quiz::class) ?? false)
+                    ->url(fn (Module $record): string => CourseResource::getUrl('quizzes', [
                         'record' => $record->course_id,
                         'module' => $record->getKey(),
                     ])),

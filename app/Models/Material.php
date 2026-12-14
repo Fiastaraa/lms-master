@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
 class Material extends Model
@@ -109,6 +110,8 @@ class Material extends Model
         });
 
         static::deleting(function (Material $material): void {
+            $material->completions()->orderBy('id')->get()->each->delete();
+
             $tenant = TenantQuery::findAny(Tenant::class, (int) $material->tenant_id);
 
             if ($tenant instanceof Tenant) {
@@ -176,5 +179,13 @@ class Material extends Model
     public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class);
+    }
+
+    /**
+     * @return HasMany<MaterialCompletion, $this>
+     */
+    public function completions(): HasMany
+    {
+        return $this->hasMany(MaterialCompletion::class)->orderBy('id');
     }
 }

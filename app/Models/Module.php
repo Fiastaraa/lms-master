@@ -68,6 +68,7 @@ class Module extends Model
 
         static::deleting(function (Module $module): void {
             $module->materials()->orderBy('id')->get()->each->delete();
+            $module->quizzes()->orderBy('id')->get()->each->delete();
         });
     }
 
@@ -93,5 +94,13 @@ class Module extends Model
     public function materials(): HasMany
     {
         return $this->hasMany(Material::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Quiz, $this>
+     */
+    public function quizzes(): HasMany
+    {
+        return $this->hasMany(Quiz::class)->orderBy('id');
     }
 }
