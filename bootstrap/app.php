@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetTenantContext;
 use App\Materials\PhpUploadLimit;
 use App\Models\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
@@ -8,6 +9,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,6 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToPriorityList(
+            SubstituteBindings::class,
+            SetTenantContext::class,
+        );
+
         $middleware->redirectGuestsTo(function (Request $request) {
             $tenant = $request->route('tenant');
 
