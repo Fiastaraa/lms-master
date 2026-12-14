@@ -15,7 +15,7 @@
                 @php
                     $coverUrl = $course->coverUrl();
                     $teacherNames = $course->teachers->pluck('name')->implode(', ');
-                    $progressPercent = 0;
+                    $progressPercent = $progressByCourse[$course->id] ?? 0;
                 @endphp
                 <article class="course-card">
                     @if ($coverUrl)

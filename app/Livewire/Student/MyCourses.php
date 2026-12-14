@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Student;
 
+use App\Learning\CourseProgress;
 use App\Livewire\Student\Concerns\AuthorizesStudent;
 use App\Models\Course;
 use App\Models\Tenant;
@@ -35,9 +36,12 @@ class MyCourses extends Component
             ->orderBy('title')
             ->get();
 
+        $progressByCourse = app(CourseProgress::class)->percentagesForCourses($student, $courses);
+
         return view('livewire.student.my-courses', [
             'tenant' => $tenant,
             'courses' => $courses,
+            'progressByCourse' => $progressByCourse,
         ]);
     }
 }

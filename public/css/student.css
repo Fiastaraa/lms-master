@@ -784,3 +784,53 @@ button[type="submit"],
     cursor: not-allowed;
 }
 
+.progress-block--banner {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.progress-block--banner .progress-header {
+    color: #FFFFFF;
+}
+
+.progress-block--banner .progress-track {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.progress-block--banner .progress-fill {
+    background: #FFFFFF;
+}
+
+.quiz-sidebar-list {
+    margin-top: 8px;
+}
+
+.quiz-sidebar-item {
+    text-decoration: none;
+}
+
+.player-completion-bar {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.btn-complete {
+    background: #16A34A;
+    color: #FFFFFF;
+    border-color: #16A34A;
+}
+
+.btn-complete:hover {
+    background: #15803D;
+    border-color: #15803D;
+}
+
+.btn-complete-done {
+    background: #DCFCE7;
+    color: #166534;
+    border-color: #86EFAC;
+}
+
+

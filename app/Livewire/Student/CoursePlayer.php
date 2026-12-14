@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Student;
 
+use App\Learning\CourseProgress;
 use App\Livewire\Student\Concerns\AuthorizesStudent;
 use App\Models\Course;
 use App\Models\Material;
@@ -71,13 +72,26 @@ class CoursePlayer extends Component
         $this->stepMaterial(1);
     }
 
+    public function markCompleted(): void
+    {
+        [$student, $course] = $this->authorizeCourse();
+        $ordered = $this->orderedMaterials($course);
+        $activeMaterial = $ordered->firstWhere('id', $this->materialId);
+
+        if (! $activeMaterial instanceof Material) {
+            return;
+        }
+
+        app(CourseProgress::class)->markMaterialCompleted($student, $activeMaterial);
+    }
+
     public function render(): View
     {
         [$student, $course] = $this->authorizeCourse();
         $tenant = Tenant::query()->findOrFail($this->tenantId);
 
         $modules = $course->modules()
-            ->with(['materials'])
+            ->with(['materials', 'quizzes'])
             ->get();
 
         $ordered = $modules->flatMap(fn (Module $module) => $module->materials)->values();
@@ -102,8 +116,9 @@ class CoursePlayer extends Component
             ? $ordered->get($activeIndex + 1)?->id
             : null;
 
-        // Disiapkan untuk #20 (progres belajar); sementara kosong sampai material_completions dibuat.
-        $completedMaterialIds = [];
+        $progress = app(CourseProgress::class)->summary($student, $course);
+        $completedMaterialIds = $progress['completed_material_ids'];
+        $passedQuizIds = $progress['passed_quiz_ids'];
 
         return view('livewire.student.course-player', [
             'tenant' => $tenant,
@@ -113,6 +128,8 @@ class CoursePlayer extends Component
             'previousMaterialId' => $previousMaterialId,
             'nextMaterialId' => $nextMaterialId,
             'completedMaterialIds' => $completedMaterialIds,
+            'passedQuizIds' => $passedQuizIds,
+            'progress' => $progress,
         ]);
     }
 
