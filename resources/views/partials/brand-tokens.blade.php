@@ -6,5 +6,7 @@
     :root {
         --brand-primary: {{ $primary }};
         --brand-secondary: {{ $secondary }};
+        --color-primary: {{ $primary }};
+        --color-secondary: {{ $secondary }};
     }
 </style>
