@@ -1,16 +1,19 @@
 <section aria-labelledby="kursus-saya-heading">
     <div class="student-summary-grid" aria-label="Ringkasan belajar">
         <div class="student-stat-card">
+            <span class="student-stat-icon" aria-hidden="true">📚</span>
             <span class="student-stat-label">Kursus berjalan</span>
             <strong class="student-stat-value">{{ $courses->count() }}</strong>
         </div>
 
         <div class="student-stat-card">
+            <span class="student-stat-icon" aria-hidden="true">📈</span>
             <span class="student-stat-label">Rata-rata progres</span>
             <strong class="student-stat-value">{{ $averageProgress }}%</strong>
         </div>
 
         <div class="student-stat-card">
+            <span class="student-stat-icon" aria-hidden="true">🏆</span>
             <span class="student-stat-label">Nilai kuis terakhir</span>
             @if ($latestQuiz !== null)
                 <strong class="student-stat-value">{{ $latestQuiz['score'] }}%</strong>

@@ -39,9 +39,14 @@ class MyCourses extends Component
 
         $progressByCourse = app(CourseProgress::class)->percentagesForCourses($student, $courses);
         $courseIds = $courses->pluck('id')->map(fn (mixed $id): int => (int) $id)->values()->all();
-        $averageProgress = $courses->isEmpty()
-            ? 0
-            : (int) round(array_sum($progressByCourse) / $courses->count());
+
+        $averageProgress = 0;
+        if ($courses->isNotEmpty()) {
+            $progressTotal = $courses->sum(
+                fn (Course $course): int => $progressByCourse[(int) $course->id] ?? 0,
+            );
+            $averageProgress = (int) round($progressTotal / $courses->count());
+        }
 
         $quizStats = app(LearningProgressStats::class);
         $latestQuiz = $quizStats->latestQuizForStudent((int) $tenant->id, (int) $student->id, $courseIds);

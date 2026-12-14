@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\TenantHomeController;
 use App\Http\Controllers\Auth\TenantLoginController;
 use App\Http\Controllers\Auth\TenantPasswordResetController;
 use App\Http\Controllers\MaterialFileController;
+use App\Http\Controllers\PreviewGalleryController;
 use App\Http\Controllers\StudentCourseController;
 use App\Http\Controllers\StudentQuizController;
 use App\Http\Middleware\EnsureTenantMember;
@@ -14,6 +15,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+if (app()->environment('local')) {
+    Route::get('/tampilan', [PreviewGalleryController::class, 'index'])->name('preview.tampilan');
+    Route::post('/tampilan/masuk', [PreviewGalleryController::class, 'demoLogin'])->name('preview.demo-login');
+}
 
 Route::middleware(SetTenantContext::class)
     ->prefix('{tenant}')

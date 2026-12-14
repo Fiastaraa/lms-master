@@ -1206,6 +1206,13 @@ button[type="submit"],
     display: flex;
     flex-direction: column;
     gap: 4px;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--brand-primary) 8%, transparent);
+}
+
+.student-stat-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+    margin-bottom: 2px;
 }
 
 .student-stat-label {
