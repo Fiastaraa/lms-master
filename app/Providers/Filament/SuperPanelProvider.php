@@ -7,6 +7,8 @@ use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\Auth\ResetPassword;
 use App\Filament\Super\Resources\PlanResource;
 use App\Filament\Super\Resources\TenantResource;
+use App\Filament\Super\Widgets\ExpiringTenantsWidget;
+use App\Filament\Super\Widgets\PlatformOverviewWidget;
 use App\Http\Middleware\SetPermissionTeam;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -46,6 +48,8 @@ class SuperPanelProvider extends PanelProvider
                 Pages\Dashboard::class,
             ])
             ->widgets([
+                PlatformOverviewWidget::class,
+                ExpiringTenantsWidget::class,
                 Widgets\AccountWidget::class,
             ])
             ->middleware([
