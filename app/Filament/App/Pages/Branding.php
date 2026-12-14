@@ -6,6 +6,7 @@ use App\Filament\Schemas\TenantBrandingFields;
 use App\Filament\Support\ChecksPermissions;
 use App\Filament\Support\FormValidation;
 use App\Models\Tenant;
+use App\Support\BrandPalette;
 use App\Tenancy\TenantLogo;
 use Filament\Facades\Filament;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -73,10 +74,23 @@ class Branding extends Page implements HasForms
             ]);
         });
 
+        $tenant = $this->tenant()->fresh() ?? $this->tenant();
+
+        $lowContrast = BrandPalette::isLowContrast($tenant->primary_color, 'primary')
+            || BrandPalette::isLowContrast($tenant->secondary_color, 'secondary');
+
         Notification::make()
             ->title('Branding disimpan.')
             ->success()
             ->send();
+
+        if ($lowContrast) {
+            Notification::make()
+                ->title('Kontras warna terlalu rendah.')
+                ->body('Halaman siswa otomatis memakai warna default yang mudah dibaca.')
+                ->warning()
+                ->send();
+        }
     }
 
     protected function tenant(): Tenant

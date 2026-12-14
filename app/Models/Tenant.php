@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Authorization\RoleName;
 use App\Enums\TenantStatus;
+use App\Support\BrandPalette;
 use App\Support\TenantContext;
 use App\Tenancy\CourseCover;
 use App\Tenancy\TenantLogo;
@@ -82,11 +83,7 @@ class Tenant extends Model implements HasAvatar, HasName
     {
         $color = $which === 'secondary' ? $this->secondary_color : $this->primary_color;
 
-        if (is_string($color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $color) === 1) {
-            return $color;
-        }
-
-        return $which === 'secondary' ? '#0EA5E9' : '#1D4ED8';
+        return BrandPalette::resolve($color, $which);
     }
 
     public function primaryAdmin(): ?User
