@@ -221,6 +221,8 @@ class CourseResource extends Resource
             'view' => Pages\ViewCourse::route('/{record}'),
             'edit' => Pages\EditCourse::route('/{record}/edit'),
             'materials' => Pages\ManageMaterials::route('/{record}/modules/{module}/materials'),
+            'quizzes' => Pages\ManageQuizzes::route('/{record}/modules/{module}/quizzes'),
+            'quiz-attempts' => Pages\ManageQuizAttempts::route('/{record}/modules/{module}/quizzes/{quiz}/attempts'),
         ];
     }
 
