@@ -1,7 +1,8 @@
 @extends('layouts.tenant-guest')
 
 @section('title', 'Masuk')
-@section('heading', 'Masuk')
+@section('heading', 'Masuk ke Ruang Belajar')
+@section('subheading', $tenant->name)
 
 @section('content')
     @if ($errors->any())
@@ -16,7 +17,18 @@
         @csrf
         <div class="field">
             <label for="login">Username atau email</label>
-            <input id="login" name="login" type="text" value="{{ old('login') }}" autocomplete="username" autofocus required>
+            <input
+                id="login"
+                name="login"
+                type="text"
+                value="{{ old('login') }}"
+                autocomplete="username"
+                autocapitalize="none"
+                placeholder="Contoh: budi.s"
+                autofocus
+                required
+            >
+            <p class="field-hint">Siswa masuk memakai username yang diberikan admin bimbel.</p>
         </div>
         <div class="field">
             <label for="password">Kata sandi</label>

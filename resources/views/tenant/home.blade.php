@@ -1,15 +1,12 @@
-@extends('layouts.tenant-guest')
+@extends('layouts.student')
 
-@section('title', 'Beranda')
-@section('heading')
-    Halo, {{ $user->name }}
-@endsection
+@section('title', 'Kursus Saya')
 
 @section('content')
-    <p class="role">Role: {{ $roleLabel }}</p>
-    <p class="muted">Anda sudah masuk ke {{ $tenant->name }}. Halaman belajar menyusul.</p>
-    <form method="POST" action="{{ route('tenant.logout', $tenant) }}">
-        @csrf
-        <button type="submit">Keluar</button>
-    </form>
+    <section class="welcome-banner">
+        <h1>Halo, {{ $user->name }}</h1>
+        <p>Selamat datang di {{ $tenant->name }}. Pilih kursusmu di bawah ini untuk mulai belajar!</p>
+    </section>
+
+    <livewire:student.my-courses :tenant-id="$tenant->id" />
 @endsection

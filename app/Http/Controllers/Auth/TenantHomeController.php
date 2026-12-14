@@ -24,14 +24,12 @@ class TenantHomeController extends Controller
             return redirect()->to($destination->panelUrl($tenant));
         }
 
-        $role = $user->getRoleNames()
-            ->map(fn (string $name) => RoleName::tryFrom($name)?->label() ?? $name)
-            ->implode(', ');
+        abort_unless($user->roleName() === RoleName::Siswa, 403, 'Halaman ini khusus untuk siswa.');
 
         return view('tenant.home', [
             'tenant' => $tenant,
             'user' => $user,
-            'roleLabel' => $role !== '' ? $role : 'Belum ada role',
+            'roleLabel' => RoleName::Siswa->label(),
         ]);
     }
 }

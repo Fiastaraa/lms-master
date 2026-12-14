@@ -244,7 +244,7 @@ it('keeps a staff member on the simple home page only when they are a student', 
         ->get(route('tenant.home', $tenant))
         ->assertOk()
         ->assertSee('Halo, Budi Santoso')
-        ->assertSee('Halaman belajar menyusul');
+        ->assertSee('Kursus Saya');
 
     $this->flushSession();
     $this->actingAs($guru)
