@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Student;
 
+use App\Dashboards\LearningProgressStats;
 use App\Learning\CourseProgress;
 use App\Livewire\Student\Concerns\AuthorizesStudent;
 use App\Models\Course;
@@ -37,11 +38,22 @@ class MyCourses extends Component
             ->get();
 
         $progressByCourse = app(CourseProgress::class)->percentagesForCourses($student, $courses);
+        $courseIds = $courses->pluck('id')->map(fn (mixed $id): int => (int) $id)->values()->all();
+        $averageProgress = $courses->isEmpty()
+            ? 0
+            : (int) round(array_sum($progressByCourse) / $courses->count());
+
+        $quizStats = app(LearningProgressStats::class);
+        $latestQuiz = $quizStats->latestQuizForStudent((int) $tenant->id, (int) $student->id, $courseIds);
+        $latestQuizByCourse = $quizStats->latestQuizzesByCourseForStudent((int) $tenant->id, (int) $student->id, $courseIds);
 
         return view('livewire.student.my-courses', [
             'tenant' => $tenant,
             'courses' => $courses,
             'progressByCourse' => $progressByCourse,
+            'averageProgress' => $averageProgress,
+            'latestQuiz' => $latestQuiz,
+            'latestQuizByCourse' => $latestQuizByCourse,
         ]);
     }
 }

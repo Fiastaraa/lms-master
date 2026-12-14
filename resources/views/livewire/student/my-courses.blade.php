@@ -1,4 +1,29 @@
 <section aria-labelledby="kursus-saya-heading">
+    <div class="student-summary-grid" aria-label="Ringkasan belajar">
+        <div class="student-stat-card">
+            <span class="student-stat-label">Kursus berjalan</span>
+            <strong class="student-stat-value">{{ $courses->count() }}</strong>
+        </div>
+
+        <div class="student-stat-card">
+            <span class="student-stat-label">Rata-rata progres</span>
+            <strong class="student-stat-value">{{ $averageProgress }}%</strong>
+        </div>
+
+        <div class="student-stat-card">
+            <span class="student-stat-label">Nilai kuis terakhir</span>
+            @if ($latestQuiz !== null)
+                <strong class="student-stat-value">{{ $latestQuiz['score'] }}%</strong>
+                <span class="student-stat-meta">
+                    {{ $latestQuiz['quiz_title'] }} &middot; {{ $latestQuiz['passed'] ? 'Lulus' : 'Belum Lulus' }}
+                </span>
+            @else
+                <strong class="student-stat-value">Belum ada</strong>
+                <span class="student-stat-meta">Selesaikan kuis untuk melihat nilai.</span>
+            @endif
+        </div>
+    </div>
+
     <div class="section-heading">
         <h2 id="kursus-saya-heading">Kursus Saya</h2>
         <span class="courses-count-pill">{{ $courses->count() }} kursus</span>
@@ -37,6 +62,11 @@
                             <span class="course-meta-chip">{{ $course->modules_count }} modul</span>
                             @if ($teacherNames !== '')
                                 <span class="course-meta-chip">Guru: {{ $teacherNames }}</span>
+                            @endif
+                            @if (isset($latestQuizByCourse[$course->id]))
+                                <span class="course-meta-chip">
+                                    Kuis terakhir: {{ $latestQuizByCourse[$course->id]['score'] }}%
+                                </span>
                             @endif
                         </div>
 
