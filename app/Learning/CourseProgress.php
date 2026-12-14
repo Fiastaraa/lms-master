@@ -222,6 +222,44 @@ final class CourseProgress
         return $percentages;
     }
 
+    /**
+     * Progres per kursus dan rata-rata untuk koleksi yang sama (satu sumber, selaras dengan query tampilan).
+     *
+     * @param  Collection<int, Course>  $courses
+     * @return array{percentages: array<int, int>, average: int}
+     */
+    public function progressSummaryForVisibleCourses(User $student, Collection $courses): array
+    {
+        $percentages = $this->percentagesForCourses($student, $courses);
+
+        return [
+            'percentages' => $percentages,
+            'average' => $this->averageForVisibleCourses($courses, $percentages),
+        ];
+    }
+
+    /**
+     * Rata-rata progres untuk kursus yang ditampilkan. Hanya id dalam {@see $courses}
+     * yang dijumlahkan; entry progres lain di {@see $percentagesByCourseId} diabaikan.
+     *
+     * @param  Collection<int, Course>  $courses
+     * @param  array<int, int>  $percentagesByCourseId
+     */
+    public function averageForVisibleCourses(Collection $courses, array $percentagesByCourseId): int
+    {
+        $count = $courses->count();
+        if ($count === 0) {
+            return 0;
+        }
+
+        $total = 0;
+        foreach ($courses as $course) {
+            $total += $percentagesByCourseId[(int) $course->id] ?? 0;
+        }
+
+        return (int) round($total / $count);
+    }
+
     private static function calculatePercentage(int $completed, int $total): int
     {
         if ($total <= 0) {

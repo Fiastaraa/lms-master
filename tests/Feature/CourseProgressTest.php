@@ -218,6 +218,22 @@ it('includes passed quizzes in total progress and ignores failed attempts', func
         ->and($final['percentage'])->toBe(100);
 });
 
+it('averages progress only across the visible course list and ignores stray percentage keys', function () {
+    $courseA = Course::factory()->make(['id' => 1]);
+    $courseB = Course::factory()->make(['id' => 2]);
+    $courses = collect([$courseA, $courseB]);
+
+    $progress = app(CourseProgress::class);
+
+    $average = $progress->averageForVisibleCourses($courses, [
+        1 => 40,
+        2 => 60,
+        99 => 100,
+    ]);
+
+    expect($average)->toBe(50);
+});
+
 it('isolates material completions by tenant and enrollment and supports clean migration rollback', function () {
     $tenantA = Tenant::factory()->create(['slug' => 'bimbel-a']);
     $tenantB = Tenant::factory()->create(['slug' => 'bimbel-b']);
