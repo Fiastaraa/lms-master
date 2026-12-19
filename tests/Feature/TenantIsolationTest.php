@@ -14,6 +14,7 @@ use App\Models\Course;
 use App\Models\CourseTeacher;
 use App\Models\Enrollment;
 use App\Models\Material;
+use App\Models\MaterialCompletion;
 use App\Models\MentorAssignment;
 use App\Models\Module;
 use App\Models\Option;
@@ -132,6 +133,7 @@ it('discovers the tenant models and resources that exist today', function () {
         CourseTeacher::class,
         Module::class,
         Material::class,
+        MaterialCompletion::class,
         Enrollment::class,
         Quiz::class,
         Question::class,

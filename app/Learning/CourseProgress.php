@@ -115,7 +115,7 @@ final class CourseProgress
             'materials_completed' => $materialsCompleted,
             'quizzes_total' => $quizzesTotal,
             'quizzes_passed' => $quizzesPassed,
-            'percentage' => self::calculatePercentage($completedItems, $totalItems),
+            'percentage' => self::percentage($completedItems, $totalItems),
             'completed_material_ids' => $completedMaterialIds,
             'passed_quiz_ids' => $passedQuizIds,
         ];
@@ -216,7 +216,7 @@ final class CourseProgress
         }
 
         foreach ($percentages as $courseId => $_) {
-            $percentages[$courseId] = self::calculatePercentage($dones[$courseId], $totals[$courseId]);
+            $percentages[$courseId] = self::percentage($dones[$courseId], $totals[$courseId]);
         }
 
         return $percentages;
@@ -260,7 +260,7 @@ final class CourseProgress
         return (int) round($total / $count);
     }
 
-    private static function calculatePercentage(int $completed, int $total): int
+    public static function percentage(int $completed, int $total): int
     {
         if ($total <= 0) {
             return 0;

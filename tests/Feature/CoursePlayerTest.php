@@ -9,6 +9,7 @@ use App\Materials\MaterialFile;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Material;
+use App\Models\MaterialCompletion;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Models\User;
@@ -209,4 +210,71 @@ it('shows friendly empty state when an enrolled published course has no modules 
         ->assertOk()
         ->assertSee('Kursus Baru')
         ->assertSee('Belum ada modul');
+});
+
+it('marks a material complete through a real livewire request and stays idempotent', function () {
+    $tenant = Tenant::factory()->create(['slug' => 'bimbel-player']);
+    $student = playerMember($tenant, RoleName::Siswa, ['username' => 'siswa.player']);
+    $course = Course::factory()->forTenant($tenant)->create([
+        'title' => 'Kursus Livewire',
+        'status' => CourseStatus::Published,
+    ]);
+    $module = Module::factory()->forTenant($tenant)->create([
+        'course_id' => $course->id,
+        'title' => 'Bab 1',
+    ]);
+    $material = Material::query()->create([
+        'tenant_id' => $tenant->id,
+        'module_id' => $module->id,
+        'type' => MaterialType::Text,
+        'title' => 'Catatan',
+        'body' => '<p>Isi catatan.</p>',
+    ]);
+    Enrollment::factory()->forTenant($tenant)->create([
+        'course_id' => $course->id,
+        'student_id' => $student->id,
+        'status' => EnrollmentStatus::Active,
+    ]);
+
+    $this->actingAs($student);
+
+    $html = $this->get(route('tenant.courses.show', ['tenant' => $tenant, 'course' => $course]))
+        ->assertOk()
+        ->assertSee('Isi catatan.')
+        ->getContent();
+
+    $snapshot = null;
+
+    preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+
+    foreach ($matches[1] as $raw) {
+        $json = html_entity_decode($raw, ENT_QUOTES);
+        $data = json_decode($json, true);
+
+        if (str_contains((string) ($data['memo']['name'] ?? ''), 'course-player')) {
+            $snapshot = $json;
+        }
+    }
+
+    expect($snapshot)->not->toBeNull();
+
+    $call = [
+        'components' => [[
+            'snapshot' => $snapshot,
+            'updates' => [],
+            'calls' => [[
+                'path' => '',
+                'method' => 'markCompleted',
+                'params' => [],
+            ]],
+        ]],
+    ];
+
+    $this->postJson('/livewire/update', $call)->assertOk();
+    $this->postJson('/livewire/update', $call)->assertOk();
+
+    expect(MaterialCompletion::query()
+        ->where('material_id', $material->id)
+        ->where('student_id', $student->id)
+        ->count())->toBe(1);
 });
