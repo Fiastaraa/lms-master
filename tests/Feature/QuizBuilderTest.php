@@ -137,10 +137,12 @@ it('lets an assigned guru build a 10-question quiz, reorder questions, and delet
     /** @var Quiz $quiz */
     $quiz = Quiz::query()->where('module_id', $module->id)->where('title', 'Evaluasi Aljabar 10 Soal')->firstOrFail();
 
-    expect($quiz->pass_score)->toBe(80)
+    expect($quiz->tenant_id)->toBe($tenant->id)
+        ->and($quiz->pass_score)->toBe(80)
         ->and($quiz->max_attempts)->toBe(2)
         ->and($quiz->duration_minutes)->toBe(30)
-        ->and($quiz->questions()->count())->toBe(10);
+        ->and($quiz->questions()->count())->toBe(10)
+        ->and($quiz->questions()->where('tenant_id', $tenant->id)->count())->toBe(10);
 
     $orderedBodies = $quiz->questions()->pluck('body')->all();
     expect($orderedBodies[0])->toBe('Pertanyaan nomor 1?')
@@ -415,4 +417,64 @@ it('enforces quiz policy and read-only attempts access across roles and tenants'
     // Cross-tenant admin blocked
     switchQuizActor($adminB, $tenantB);
     $this->get("/bimbel-ktn/admin/courses/{$course->id}/modules/{$module->id}/quizzes")->assertForbidden();
+});
+
+it('registers the quiz relation manager so a livewire update can open the builder', function () {
+    $tenant = Tenant::factory()->create(['slug' => 'bimbel-kuis']);
+    actingAsTenantUser(RoleName::AdminTenant, $tenant);
+    $course = Course::factory()->forTenant($tenant)->create();
+    $module = Module::query()->create([
+        'tenant_id' => $tenant->id,
+        'course_id' => $course->id,
+        'title' => 'Bab Kuis',
+    ]);
+
+    $html = $this->get('/bimbel-kuis/admin/courses/'.$course->id.'/modules/'.$module->id.'/quizzes')
+        ->assertOk()
+        ->getContent();
+
+    $snapshot = null;
+
+    preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+
+    foreach ($matches[1] as $raw) {
+        $json = html_entity_decode($raw, ENT_QUOTES);
+        $data = json_decode($json, true);
+
+        if (str_contains((string) ($data['memo']['name'] ?? ''), 'quizzes-relation-manager')) {
+            $snapshot = $json;
+        }
+    }
+
+    expect($snapshot)->not->toBeNull();
+
+    $this->postJson('/livewire/update', [
+        'components' => [[
+            'snapshot' => $snapshot,
+            'updates' => [],
+            'calls' => [[
+                'path' => '',
+                'method' => 'mountTableAction',
+                'params' => ['create'],
+            ]],
+        ]],
+    ])->assertOk();
+});
+
+it('keeps the owning tenant on a quiz built without an active tenant context', function () {
+    $tenant = Tenant::factory()->create();
+    $module = Module::factory()->forTenant($tenant)->create();
+
+    TenantContext::forget();
+
+    $quiz = QuizBuilder::create($module, [
+        'title' => 'Kuis Tanpa Konteks',
+        'pass_score' => 70,
+        'questions' => sampleQuestionsPayload(1),
+    ]);
+
+    expect($quiz->tenant_id)->toBe($tenant->id)
+        ->and($quiz->questions)->toHaveCount(1)
+        ->and($quiz->questions->every(fn ($question): bool => (int) $question->tenant_id === (int) $tenant->id))->toBeTrue()
+        ->and($quiz->questions->flatMap->options->every(fn ($option): bool => (int) $option->tenant_id === (int) $tenant->id))->toBeTrue();
 });

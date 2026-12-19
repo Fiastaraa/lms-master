@@ -41,6 +41,14 @@ class Question extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Question $question): void {
+            if (! QuestionOptionWriter::isAtomic()) {
+                throw ValidationException::withMessages([
+                    'body' => 'Soal harus disimpan bersama 2 sampai 5 pilihan dan tepat satu jawaban benar.',
+                ]);
+            }
+        });
+
         static::saving(function (Question $question): void {
             $quiz = TenantQuery::findAny(Quiz::class, (int) $question->quiz_id);
 

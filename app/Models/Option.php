@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Quizzes\QuestionOptionWriter;
 use App\Tenancy\TenantQuery;
 use Database\Factories\OptionFactory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,23 +77,7 @@ class Option extends Model
                 return;
             }
 
-            $otherCorrectExists = TenantQuery::forTenant(self::class, $tenantId)
-                ->where('question_id', $question->id)
-                ->where('is_correct', true)
-                ->when($option->exists, fn (Builder $query) => $query->whereKeyNot($option->id))
-                ->exists();
-
-            if ($option->is_correct && $otherCorrectExists) {
-                throw ValidationException::withMessages([
-                    'is_correct' => 'Setiap soal hanya boleh memiliki satu jawaban benar.',
-                ]);
-            }
-
-            if ($option->exists && $option->isDirty('is_correct') && ! $option->is_correct && ! $otherCorrectExists) {
-                throw ValidationException::withMessages([
-                    'is_correct' => 'Setiap soal harus memiliki tepat satu jawaban benar.',
-                ]);
-            }
+            $option->assertResultingSet(includeSelf: true);
         });
 
         static::deleting(function (Option $option): void {
@@ -101,12 +85,39 @@ class Option extends Model
                 return;
             }
 
-            if ((bool) $option->getOriginal('is_correct') || $option->is_correct) {
-                throw ValidationException::withMessages([
-                    'is_correct' => 'Tidak dapat menghapus satu-satunya jawaban benar pada soal.',
-                ]);
-            }
+            $option->assertResultingSet(includeSelf: false);
         });
+    }
+
+    /**
+     * Hasil akhir opsi di luar penggantian atomik harus tetap 2–5 pilihan
+     * dengan tepat satu jawaban benar. Penulis atomik melewati pemeriksaan ini
+     * lalu memvalidasi seluruh set sebelum commit.
+     */
+    private function assertResultingSet(bool $includeSelf): void
+    {
+        $query = TenantQuery::forTenant(self::class, (int) $this->tenant_id)
+            ->where('question_id', (int) $this->question_id);
+
+        if ($this->exists) {
+            $query->whereKeyNot($this->getKey());
+        }
+
+        $count = (int) (clone $query)->count() + ($includeSelf ? 1 : 0);
+        $correct = (int) (clone $query)->where('is_correct', true)->count()
+            + ($includeSelf && $this->is_correct ? 1 : 0);
+
+        if ($correct !== 1) {
+            throw ValidationException::withMessages([
+                'is_correct' => 'Setiap soal harus memiliki tepat satu jawaban benar.',
+            ]);
+        }
+
+        if ($count < QuestionOptionWriter::MIN_OPTIONS || $count > QuestionOptionWriter::MAX_OPTIONS) {
+            throw ValidationException::withMessages([
+                'options' => 'Setiap soal harus memiliki 2 sampai 5 pilihan jawaban.',
+            ]);
+        }
     }
 
     /**

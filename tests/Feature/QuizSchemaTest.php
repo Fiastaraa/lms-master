@@ -170,6 +170,42 @@ it('requires 2 to 5 options and exactly one correct answer per question', functi
 
     expect($synced)->toHaveCount(2)
         ->and($question->options()->where('is_correct', true)->value('body'))->toBe('Nusantara');
+
+    // Soal tidak bisa disimpan di luar penulis atomik, jadi tidak ada baris tanpa jawaban benar
+    expect(fn () => Question::query()->create([
+        'tenant_id' => $tenant->id,
+        'quiz_id' => $quiz->id,
+        'body' => 'Soal telanjang',
+    ]))->toThrow(ValidationException::class);
+
+    expect($quiz->questions()->where('body', 'Soal telanjang')->exists())->toBeFalse();
+
+    $full = Question::createWithOptions($quiz, 'Lima pilihan?', [
+        ['body' => 'A', 'is_correct' => true],
+        ['body' => 'B', 'is_correct' => false],
+        ['body' => 'C', 'is_correct' => false],
+        ['body' => 'D', 'is_correct' => false],
+        ['body' => 'E', 'is_correct' => false],
+    ]);
+
+    expect(fn () => Option::query()->create([
+        'tenant_id' => $tenant->id,
+        'question_id' => $full->id,
+        'body' => 'F',
+        'is_correct' => false,
+    ]))->toThrow(ValidationException::class);
+
+    expect($full->options()->count())->toBe(5);
+
+    $pair = Question::createWithOptions($quiz, 'Dua pilihan?', [
+        ['body' => 'Benar', 'is_correct' => true],
+        ['body' => 'Salah', 'is_correct' => false],
+    ]);
+    $wrong = $pair->options()->where('is_correct', false)->firstOrFail();
+
+    expect(fn () => $wrong->delete())->toThrow(ValidationException::class)
+        ->and($pair->options()->count())->toBe(2)
+        ->and($pair->options()->where('is_correct', true)->count())->toBe(1);
 });
 
 it('isolates quiz data per tenant and blocks cross-tenant references', function () {

@@ -8,6 +8,7 @@ use App\Filament\App\Resources\UserResource;
 use App\Filament\App\Resources\UserResource\Pages\CreateUser;
 use App\Filament\App\Resources\UserResource\Pages\EditUser;
 use App\Filament\App\Resources\UserResource\Pages\ListUsers;
+use App\Models\AttemptAnswer;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Course;
 use App\Models\CourseTeacher;
@@ -15,6 +16,10 @@ use App\Models\Enrollment;
 use App\Models\Material;
 use App\Models\MentorAssignment;
 use App\Models\Module;
+use App\Models\Option;
+use App\Models\Question;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
@@ -128,6 +133,11 @@ it('discovers the tenant models and resources that exist today', function () {
         Module::class,
         Material::class,
         Enrollment::class,
+        Quiz::class,
+        Question::class,
+        Option::class,
+        QuizAttempt::class,
+        AttemptAnswer::class,
     )->and(array_values(tenantPanelResources()))->toContain(UserResource::class, CourseResource::class);
 });
 
@@ -164,13 +174,26 @@ it('hides, counts, and refuses writes across tenants for every tenant model', fu
     $recordA = makeTenantRecord($model, $tenantA);
     $recordB = makeTenantRecord($model, $tenantB);
     $before = $recordB->fresh()->updated_at?->toJSON();
+    $key = $recordA->getKeyName();
+    $tenantAIds = TenantQuery::forTenant($model, $tenantA->id)
+        ->orderBy($key)
+        ->pluck($key)
+        ->map(fn (mixed $id): int => (int) $id)
+        ->all();
 
     TenantContext::set($tenantA);
 
-    expect($model::query()->whereKey($recordA->getKey())->exists())->toBeTrue()
+    $visibleIds = $model::query()
+        ->orderBy($key)
+        ->pluck($key)
+        ->map(fn (mixed $id): int => (int) $id)
+        ->all();
+
+    expect($visibleIds)->toBe($tenantAIds)
+        ->and($visibleIds)->toContain((int) $recordA->getKey())
+        ->and($visibleIds)->not->toContain((int) $recordB->getKey())
+        ->and($model::query()->whereKey($recordA->getKey())->exists())->toBeTrue()
         ->and($model::query()->whereKey($recordB->getKey())->exists())->toBeFalse()
-        ->and($model::query()->count())->toBe(1)
-        ->and((int) $model::query()->sum($recordA->getKeyName()))->toBe((int) $recordA->getKey())
         ->and(TenantQuery::forTenant($model, $tenantB->id)->whereKey($recordB->getKey())->exists())->toBeTrue()
         ->and(TenantQuery::findAny($model, $recordB->getKey()))->not->toBeNull();
 
