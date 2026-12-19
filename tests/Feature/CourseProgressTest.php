@@ -266,7 +266,10 @@ it('isolates material completions by tenant and enrollment and supports clean mi
         'student_id' => $foreignStudent->id,
     ]))->toThrow(ValidationException::class);
 
-    $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+    $this->artisan('migrate:rollback', [
+        '--path' => 'database/migrations/2026_12_14_120000_create_material_completions_table.php',
+        '--force' => true,
+    ])->assertSuccessful();
     expect(Schema::hasTable('material_completions'))->toBeFalse();
 
     $this->artisan('migrate')->assertSuccessful();

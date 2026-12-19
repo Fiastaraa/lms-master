@@ -63,6 +63,7 @@
 
                         <div class="course-meta">
                             <span class="course-meta-chip">{{ $course->modules_count }} modul</span>
+                            <span class="course-meta-chip">{{ $course->materials_count }} materi</span>
                             @if ($teacherNames !== '')
                                 <span class="course-meta-chip">Guru: {{ $teacherNames }}</span>
                             @endif

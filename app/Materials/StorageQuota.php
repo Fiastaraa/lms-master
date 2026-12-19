@@ -31,6 +31,10 @@ class StorageQuota
 
     public function usedBytes(Tenant $tenant): int
     {
+        if ($tenant->id === null) {
+            return $this->publicSize(TenantLogo::disk(), $tenant->logo_path);
+        }
+
         $pdf = (int) TenantQuery::forTenant(Material::class, $tenant->id)
             ->where('type', MaterialType::Pdf->value)
             ->sum('file_size');
@@ -45,6 +49,33 @@ class StorageQuota
             });
 
         return $pdf + $covers + $this->publicSize(TenantLogo::disk(), $tenant->logo_path);
+    }
+
+    /**
+     * Tolak logo baru bila ukurannya melewati batas unggah atau kuota penyimpanan.
+     * Dipanggil saat logo_path sudah menunjuk ke berkas baru, supaya usedBytes menghitungnya.
+     */
+    public function logoRejection(Tenant $tenant, string $newPath): ?string
+    {
+        $bytes = $this->publicSize(TenantLogo::disk(), $newPath);
+
+        if ($bytes < 1) {
+            return null;
+        }
+
+        if ($bytes > PhpUploadLimit::maxBytes()) {
+            return PhpUploadLimit::rejectedMessage();
+        }
+
+        if ($bytes > $this->maxUploadBytes($tenant)) {
+            return $this->tooLargeMessage($tenant);
+        }
+
+        if ($this->usedBytes($tenant) > $this->limitBytes($tenant)) {
+            return $this->fullMessage($tenant);
+        }
+
+        return null;
     }
 
     /**
