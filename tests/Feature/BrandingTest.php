@@ -4,14 +4,19 @@ use App\Authorization\RoleName;
 use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
 use App\Filament\App\Pages\Branding;
+use App\Materials\StorageQuota;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Support\BrandPalette;
+use App\Tenancy\CourseCover;
 use App\Tenancy\TenantLogo;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -126,4 +131,49 @@ it('renders isolated logos and css color variables for each tenant on student pa
         ->assertSee($logoB)
         ->assertSee('--color-primary: #047857', false)
         ->assertSee('--color-secondary: #0D9488', false);
+});
+
+it('counts a new logo toward storage quota and rejects one that would overflow it', function () {
+    Storage::fake('public');
+
+    $tenant = Tenant::factory()->create();
+    $tenant->plan->update(['storage_quota_mb' => 1]);
+
+    $cover = CourseCover::directory($tenant).'/sampul.png';
+    Storage::disk('public')->put($cover, str_repeat('a', 900 * 1024));
+    $course = Course::factory()->forTenant($tenant)->create();
+    $course->forceFill(['cover_path' => $cover])->saveQuietly();
+
+    $tooBig = TenantLogo::directory($tenant).'/besar.png';
+    Storage::disk('public')->put($tooBig, str_repeat('b', 200 * 1024));
+
+    expect(fn () => $tenant->update(['logo_path' => $tooBig]))->toThrow(ValidationException::class)
+        ->and($tenant->fresh()->logo_path)->toBeNull();
+
+    $small = TenantLogo::directory($tenant).'/kecil.png';
+    Storage::disk('public')->put($small, 'logo-kecil');
+    $tenant->update(['logo_path' => $small]);
+
+    expect($tenant->fresh()->logo_path)->toBe($small)
+        ->and(app(StorageQuota::class)->usedBytes($tenant->fresh()))->toBeGreaterThan(900 * 1024);
+});
+
+it('stores the default brand colors when a tenant row omits them', function () {
+    $plan = Plan::factory()->create();
+
+    DB::table('tenants')->insert([
+        'name' => 'Tanpa Warna',
+        'slug' => 'tanpa-warna',
+        'status' => 'active',
+        'plan_id' => $plan->id,
+        'is_freepass' => false,
+        'online_class_addon' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $row = DB::table('tenants')->where('slug', 'tanpa-warna')->first();
+
+    expect($row->primary_color)->toBe('#1D4ED8')
+        ->and($row->secondary_color)->toBe('#0EA5E9');
 });

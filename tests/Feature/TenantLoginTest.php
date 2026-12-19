@@ -59,6 +59,8 @@ it('lets staff sign in with an email and logs them out', function () {
         'password' => 'password',
     ])->assertRedirect(app(TenantDestination::class)->panelUrl($tenant));
 
+    expect(app(TenantDestination::class)->panelUrl($tenant))->toContain('/bimbel-ktn/admin');
+
     $this->assertAuthenticatedAs($staff);
 
     $this->post(route('tenant.logout', $tenant))

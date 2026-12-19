@@ -3,10 +3,12 @@
 use App\Authorization\RoleName;
 use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
+use App\Enums\MaterialType;
 use App\Livewire\Student\MyCourses;
 use App\Models\Course;
 use App\Models\CourseTeacher;
 use App\Models\Enrollment;
+use App\Models\Material;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Models\User;
@@ -82,8 +84,15 @@ it('shows only published enrolled courses with module count and progress placeho
         'description' => 'Belajar bilangan dan aljabar.',
         'status' => CourseStatus::Published,
     ]);
+    $firstModule = Module::factory()->forTenant($tenant)->create(['course_id' => $enrolledPublished->id]);
     Module::factory()->forTenant($tenant)->create(['course_id' => $enrolledPublished->id]);
-    Module::factory()->forTenant($tenant)->create(['course_id' => $enrolledPublished->id]);
+    Material::query()->create([
+        'tenant_id' => $tenant->id,
+        'module_id' => $firstModule->id,
+        'type' => MaterialType::Text,
+        'title' => 'Catatan Bilangan',
+        'body' => '<p>Halo siswa.</p>',
+    ]);
     CourseTeacher::query()->create([
         'tenant_id' => $tenant->id,
         'course_id' => $enrolledPublished->id,
@@ -142,6 +151,7 @@ it('shows only published enrolled courses with module count and progress placeho
         ->assertSee('1 kursus')
         ->assertSee('Matematika SMP TKA')
         ->assertSee('2 modul')
+        ->assertSee('1 materi')
         ->assertSee('Guru: Pak Anton')
         ->assertSee('Progres belajar')
         ->assertSee('0%')
@@ -208,4 +218,38 @@ it('blocks non-students, cross-tenant students, and renders friendly 403 and 404
         ->assertSee('404')
         ->assertSee('Halaman tidak ditemukan')
         ->assertSee('Kembali ke beranda');
+});
+
+it('opens kursus saya through a real livewire request', function () {
+    $tenant = Tenant::factory()->create(['slug' => 'bimbel-siswa']);
+    $student = studentUiMember($tenant, RoleName::Siswa, ['username' => 'siswa.livewire']);
+
+    $this->actingAs($student);
+
+    $html = $this->get(route('tenant.home', $tenant))
+        ->assertOk()
+        ->getContent();
+
+    $snapshot = null;
+
+    preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+
+    foreach ($matches[1] as $raw) {
+        $json = html_entity_decode($raw, ENT_QUOTES);
+        $data = json_decode($json, true);
+
+        if (str_contains((string) ($data['memo']['name'] ?? ''), 'my-courses')) {
+            $snapshot = $json;
+        }
+    }
+
+    expect($snapshot)->not->toBeNull();
+
+    $this->postJson('/livewire/update', [
+        'components' => [[
+            'snapshot' => $snapshot,
+            'updates' => [],
+            'calls' => [],
+        ]],
+    ])->assertOk();
 });

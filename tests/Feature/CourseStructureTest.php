@@ -285,7 +285,7 @@ it('rolls the content migration back and forward', function () {
 
     $steps = 0;
 
-    while (Schema::hasTable('courses') && $steps < 5) {
+    while (Schema::hasTable('courses') && $steps < 8) {
         $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->assertSuccessful();
         $steps++;
     }

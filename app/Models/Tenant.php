@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Authorization\RoleName;
 use App\Enums\TenantStatus;
+use App\Materials\StorageQuota;
 use App\Support\BrandPalette;
 use App\Support\TenantContext;
 use App\Tenancy\CourseCover;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class Tenant extends Model implements HasAvatar, HasName
 {
@@ -115,6 +117,18 @@ class Tenant extends Model implements HasAvatar, HasName
             if ($tenant->is_freepass) {
                 $tenant->subscription_ends_at = null;
                 $tenant->grace_ends_at = null;
+            }
+
+            if (! $tenant->isDirty('logo_path') || ! is_string($tenant->logo_path) || $tenant->logo_path === '') {
+                return;
+            }
+
+            $message = app(StorageQuota::class)->logoRejection($tenant, $tenant->logo_path);
+
+            if ($message !== null) {
+                throw ValidationException::withMessages([
+                    'logo_path' => $message,
+                ]);
             }
         });
 

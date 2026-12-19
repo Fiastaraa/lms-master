@@ -33,7 +33,7 @@ class MyCourses extends Component
         $courses = Course::query()
             ->visibleTo($student)
             ->with(['teachers:id,name'])
-            ->withCount('modules')
+            ->withCount(['modules', 'materials'])
             ->orderBy('title')
             ->get();
 
