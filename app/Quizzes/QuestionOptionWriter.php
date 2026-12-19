@@ -20,6 +20,34 @@ final class QuestionOptionWriter
     public const MAX_OPTIONS = 5;
 
     /**
+     * Kedalaman penulisan atomik. Model menolak soal yang disimpan di luar blok ini
+     * supaya baris questions tidak pernah commit tanpa opsi yang sudah divalidasi.
+     */
+    private static int $atomicDepth = 0;
+
+    public static function isAtomic(): bool
+    {
+        return self::$atomicDepth > 0;
+    }
+
+    /**
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    private static function atomic(callable $callback): mixed
+    {
+        self::$atomicDepth++;
+
+        try {
+            return DB::transaction($callback);
+        } finally {
+            self::$atomicDepth--;
+        }
+    }
+
+    /**
      * @param  array<int, array{body?: mixed, is_correct?: mixed}>  $options
      * @return list<array{body: string, is_correct: bool}>
      */
@@ -71,7 +99,7 @@ final class QuestionOptionWriter
     {
         $normalized = self::validate($options);
 
-        return DB::transaction(function () use ($quiz, $body, $normalized, $position): Question {
+        return self::atomic(function () use ($quiz, $body, $normalized, $position): Question {
             $question = Question::query()->create([
                 'tenant_id' => $quiz->tenant_id,
                 'quiz_id' => $quiz->id,
@@ -93,7 +121,7 @@ final class QuestionOptionWriter
     {
         $normalized = self::validate($options);
 
-        return DB::transaction(function () use ($question, $normalized): Collection {
+        return self::atomic(function () use ($question, $normalized): Collection {
             self::replaceOptions($question, $normalized);
 
             return $question->options()->get();

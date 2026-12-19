@@ -6,14 +6,20 @@ use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
 use App\Enums\MaterialType;
 use App\Materials\MaterialFile;
+use App\Models\AttemptAnswer;
 use App\Models\Course;
 use App\Models\CourseTeacher;
 use App\Models\Enrollment;
 use App\Models\Material;
 use App\Models\MentorAssignment;
 use App\Models\Module;
+use App\Models\Option;
+use App\Models\Question;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Quizzes\QuizBuilder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +39,7 @@ function contentAccessMatrix(): array
     $tenantReaders = ['admin', 'kurikulum'];
     $courseWriters = ['admin', 'kurikulum'];
     $materialWriters = ['admin', 'guru_assigned'];
+    $quizWriters = ['admin', 'guru_assigned'];
     $staffEnrollmentReaders = ['admin', 'kurikulum', 'guru_assigned', 'guru_unassigned'];
 
     return [
@@ -106,6 +113,36 @@ function contentAccessMatrix(): array
             'published' => $materialWriters,
             'draft' => $materialWriters,
             'unrelated' => ['admin'],
+            'foreign' => ['other_admin'],
+        ],
+        'quiz.view' => [
+            'published' => $courseReaders,
+            'draft' => $draftReaders,
+            'unrelated' => $tenantReaders,
+            'foreign' => ['other_admin'],
+        ],
+        'quiz.create' => [
+            'published' => $quizWriters,
+            'draft' => $quizWriters,
+            'unrelated' => ['admin'],
+            'foreign' => ['other_admin'],
+        ],
+        'quiz.update' => [
+            'published' => $quizWriters,
+            'draft' => $quizWriters,
+            'unrelated' => ['admin'],
+            'foreign' => ['other_admin'],
+        ],
+        'quiz.delete' => [
+            'published' => $quizWriters,
+            'draft' => $quizWriters,
+            'unrelated' => ['admin'],
+            'foreign' => ['other_admin'],
+        ],
+        'quiz.viewAttempts' => [
+            'published' => $courseReaders,
+            'draft' => $draftReaders,
+            'unrelated' => $tenantReaders,
             'foreign' => ['other_admin'],
         ],
         'material.reorder' => [
@@ -223,6 +260,7 @@ it('follows the content access matrix for every role, including unenrolled and w
     ];
     $modules = [];
     $pdfs = [];
+    $quizzes = [];
 
     foreach ($courses as $key => $course) {
         $owner = $key === 'foreign' ? $other : $tenant;
@@ -245,6 +283,17 @@ it('follows the content access matrix for every role, including unenrolled and w
         ]);
         $pdf->saveQuietly();
         $pdfs[$key] = $pdf;
+        $quizzes[$key] = QuizBuilder::create($modules[$key], [
+            'title' => 'Kuis '.$key,
+            'pass_score' => 75,
+            'questions' => [[
+                'body' => 'Soal '.$key.'?',
+                'options' => [
+                    ['body' => 'Benar', 'is_correct' => true],
+                    ['body' => 'Salah', 'is_correct' => false],
+                ],
+            ]],
+        ]);
     }
 
     $enrollments = [
@@ -263,7 +312,7 @@ it('follows the content access matrix for every role, including unenrolled and w
         foreach ($situations as $situation => $allowedActors) {
             foreach (array_keys($actors) as $actorKey) {
                 $expected = in_array($actorKey, $allowedActors, true);
-                $actual = contentAbility($actors[$actorKey], $action, $resource, $situation, $courses, $modules, $pdfs, $enrollments);
+                $actual = contentAbility($actors[$actorKey], $action, $resource, $situation, $courses, $modules, $pdfs, $enrollments, $quizzes);
 
                 $checked++;
 
@@ -275,7 +324,7 @@ it('follows the content access matrix for every role, including unenrolled and w
     }
 
     expect($failures)->toBe([])
-        ->and($checked)->toBe(770);
+        ->and($checked)->toBe(990);
 
     foreach (['published', 'draft', 'unrelated', 'foreign'] as $situation) {
         $material = $pdfs[$situation];
@@ -319,8 +368,9 @@ it('follows the content access matrix for every role, including unenrolled and w
  * @param  array<string, Module>  $modules
  * @param  array<string, Material>  $pdfs
  * @param  array<string, Enrollment>  $enrollments
+ * @param  array<string, Quiz>  $quizzes
  */
-function contentAbility(User $actor, string $action, string $resource, string $situation, array $courses, array $modules, array $pdfs, array $enrollments): bool
+function contentAbility(User $actor, string $action, string $resource, string $situation, array $courses, array $modules, array $pdfs, array $enrollments, array $quizzes): bool
 {
     $arguments = match ($resource) {
         'course' => $action === 'create' ? [Course::class] : [$courses[$situation]],
@@ -331,6 +381,10 @@ function contentAbility(User $actor, string $action, string $resource, string $s
         'material' => match ($action) {
             'create', 'reorder' => [Material::class, $modules[$situation]],
             default => [$pdfs[$situation]],
+        },
+        'quiz' => match ($action) {
+            'create' => [Quiz::class, $modules[$situation]],
+            default => [$quizzes[$situation]],
         },
         'enrollment' => $action === 'create' ? [Enrollment::class] : [$enrollments[$situation]],
         'pdf' => [$pdfs[$situation]],
@@ -346,6 +400,11 @@ it('keeps content models in the tenant isolation dataset', function () {
         Module::class,
         Material::class,
         Enrollment::class,
+        Quiz::class,
+        Question::class,
+        Option::class,
+        QuizAttempt::class,
+        AttemptAnswer::class,
     );
 });
 
@@ -373,4 +432,5 @@ it('denies content policies across tenants', function (string $model) {
     'module' => Module::class,
     'material' => Material::class,
     'enrollment' => Enrollment::class,
+    'quiz' => Quiz::class,
 ]);

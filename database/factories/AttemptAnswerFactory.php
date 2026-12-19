@@ -3,9 +3,11 @@
 namespace Database\Factories;
 
 use App\Models\AttemptAnswer;
+use App\Models\Option;
 use App\Models\Question;
 use App\Models\QuizAttempt;
 use App\Models\Tenant;
+use App\Tenancy\TenantQuery;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -26,7 +28,11 @@ class AttemptAnswerFactory extends Factory
                 'tenant_id' => $attributes['tenant_id'],
             ])->id,
             'question_id' => function (array $attributes): int {
-                $attempt = QuizAttempt::query()->withoutGlobalScope('tenant')->findOrFail($attributes['attempt_id']);
+                $attempt = TenantQuery::findAny(QuizAttempt::class, $attributes['attempt_id']);
+
+                if (! $attempt instanceof QuizAttempt) {
+                    throw new \RuntimeException('Factory jawaban membutuhkan percobaan kuis.');
+                }
 
                 return Question::factory()->create([
                     'tenant_id' => $attempt->tenant_id,
@@ -34,9 +40,22 @@ class AttemptAnswerFactory extends Factory
                 ])->id;
             },
             'option_id' => function (array $attributes): int {
-                $question = Question::query()->withoutGlobalScope('tenant')->findOrFail($attributes['question_id']);
+                $question = TenantQuery::findAny(Question::class, $attributes['question_id']);
 
-                return $question->options()->firstOrFail()->id;
+                if (! $question instanceof Question) {
+                    throw new \RuntimeException('Factory jawaban membutuhkan soal.');
+                }
+
+                $option = TenantQuery::forTenant(Option::class, (int) $question->tenant_id)
+                    ->where('question_id', $question->id)
+                    ->where('is_correct', true)
+                    ->first();
+
+                if (! $option instanceof Option) {
+                    throw new \RuntimeException('Factory jawaban membutuhkan pilihan benar.');
+                }
+
+                return $option->id;
             },
             'is_correct' => false,
         ];

@@ -3,18 +3,21 @@
 namespace App\Providers;
 
 use App\Filament\App\Resources\CourseResource\RelationManagers\MaterialsRelationManager;
+use App\Filament\App\Resources\CourseResource\RelationManagers\QuizzesRelationManager;
 use App\Filament\Routing\RewriteAppPanelPaths;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Material;
 use App\Models\MentorAssignment;
 use App\Models\Module;
+use App\Models\Quiz;
 use App\Models\User;
 use App\Policies\CoursePolicy;
 use App\Policies\EnrollmentPolicy;
 use App\Policies\MaterialPolicy;
 use App\Policies\MentorAssignmentPolicy;
 use App\Policies\ModulePolicy;
+use App\Policies\QuizPolicy;
 use App\Policies\UserPolicy;
 use App\Tenancy\IsolateQueuedJobs;
 use Illuminate\Support\Facades\Gate;
@@ -42,13 +45,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Module::class, ModulePolicy::class);
         Gate::policy(Enrollment::class, EnrollmentPolicy::class);
         Gate::policy(Material::class, MaterialPolicy::class);
+        Gate::policy(Quiz::class, QuizPolicy::class);
         (new IsolateQueuedJobs)->register();
 
-        // Halaman materi menaruh relation manager sebagai komponen Livewire terpisah.
+        // Halaman materi dan kuis menaruh relation manager sebagai komponen Livewire terpisah.
         // Nama itu tidak ikut daftar relasi CourseResource, jadi /livewire/update tidak menemukannya.
         Livewire::component(
             'app.filament.app.resources.course-resource.relation-managers.materials-relation-manager',
             MaterialsRelationManager::class,
+        );
+        Livewire::component(
+            'app.filament.app.resources.course-resource.relation-managers.quizzes-relation-manager',
+            QuizzesRelationManager::class,
         );
 
         $this->app->booted(function (): void {
