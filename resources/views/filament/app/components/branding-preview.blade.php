@@ -27,8 +27,8 @@
         </div>
 
         <div style="margin: 12px; padding: 14px 16px; border-radius: 12px; background: linear-gradient(135deg, {{ $primary }}, {{ $secondary }}); color: #FFFFFF;">
-            <div style="font-weight: 800; font-size: 1rem;">Halo, Siswa Demo</div>
-            <div style="font-size: 0.875rem; opacity: 0.94;">Pratinjau tampilan halaman belajar siswa.</div>
+            <div style="font-weight: 800; font-size: 1rem;">Halo, Bima</div>
+            <div style="font-size: 0.875rem; opacity: 0.94;">Selamat datang di {{ $tenantName }}.</div>
         </div>
     </div>
 

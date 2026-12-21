@@ -35,10 +35,11 @@ class PreviewGalleryController extends Controller
                 ->where('tenant_id', $tenant->id)
                 ->where('username', 'demo.siswa')
                 ->first(),
+            'kurikulum' => User::query()->where('tenant_id', $tenant->id)->where('email', 'preview-kurikulum@bimbel-ktn.test')->first(),
             'guru' => User::query()->where('tenant_id', $tenant->id)->where('email', 'preview-guru@bimbel-ktn.test')->first(),
             'mentor' => User::query()->where('tenant_id', $tenant->id)->where('email', 'preview-mentor@bimbel-ktn.test')->first(),
             'admin' => User::query()->where('tenant_id', $tenant->id)->where('email', 'preview-admin@bimbel-ktn.test')->first(),
-            'super' => User::query()->whereNull('tenant_id')->where('email', config('app.super_admin_email', 'admin@lms-master.test'))->first(),
+            'super' => User::query()->whereNull('tenant_id')->where('email', config('lms.super_admin.email'))->first(),
             default => null,
         };
 
