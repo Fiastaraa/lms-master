@@ -10,8 +10,8 @@ use Illuminate\Support\Collection;
 /**
  * Tenant yang boleh masuk antrean invoice.
  *
- * Scheduler invoice (#27 / F9) harus memakai daftar ini. FreePass tidak
- * pernah dijadwalkan: flag tenant adalah sumber kebenaran, dan plan
+ * SubscriptionCycle memakai daftar ini. FreePass tidak pernah
+ * dijadwalkan: flag tenant adalah sumber kebenaran, dan plan
  * FreePass ikut mengecualikan tenant walau flag-nya belum tersalin.
  */
 class InvoiceSchedule

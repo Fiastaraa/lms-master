@@ -12,7 +12,7 @@ class LoginMessages
 
     public const INACTIVE_TENANT = 'Tenant ini nonaktif. Semua akun tidak bisa masuk.';
 
-    public const GRACE_EXPIRED = 'Masa tenggang langganan sudah berakhir. Akses diblokir sampai langganan diperpanjang.';
+    public const GRACE_EXPIRED = 'Masa tenggang langganan sudah berakhir. Akses diblokir penuh. Hubungi pemilik platform untuk memperpanjang langganan.';
 
     public const NO_PANEL = 'Akun ini tidak punya akses ke panel platform.';
 
