@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Login;
 use App\Filament\Auth\RequestPasswordReset;
 use App\Filament\Auth\ResetPassword;
+use App\Filament\Super\Resources\InvoiceResource;
 use App\Filament\Super\Resources\PlanResource;
 use App\Filament\Super\Resources\TenantResource;
 use App\Filament\Super\Widgets\ExpiringTenantsWidget;
@@ -43,6 +44,7 @@ class SuperPanelProvider extends PanelProvider
             ->resources([
                 TenantResource::class,
                 PlanResource::class,
+                InvoiceResource::class,
             ])
             ->pages([
                 Pages\Dashboard::class,
