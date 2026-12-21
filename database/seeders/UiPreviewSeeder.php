@@ -43,9 +43,15 @@ class UiPreviewSeeder extends Seeder
         }
 
         $this->upsertStaff($tenant, RoleName::AdminTenant, 'preview-admin@bimbel-ktn.test', 'Admin Demo KTN');
+        $this->upsertStaff($tenant, RoleName::Kurikulum, 'preview-kurikulum@bimbel-ktn.test', 'Kurikulum Demo');
         $guru = $this->upsertStaff($tenant, RoleName::Guru, 'preview-guru@bimbel-ktn.test', 'Guru Demo');
         $mentor = $this->upsertStaff($tenant, RoleName::Mentor, 'preview-mentor@bimbel-ktn.test', 'Mentor Demo');
         $siswa = $this->upsertStudent($tenant, 'demo.siswa', 'Siswa Demo');
+        $students = [$siswa];
+
+        for ($i = 1; $i <= 19; $i++) {
+            $students[] = $this->upsertStudent($tenant, sprintf('siswa_%02d', $i), 'Siswa '.$i);
+        }
 
         MentorAssignment::query()->firstOrCreate([
             'tenant_id' => $tenant->id,
@@ -71,14 +77,16 @@ class UiPreviewSeeder extends Seeder
             'user_id' => $guru->id,
         ]);
 
-        Enrollment::query()->firstOrCreate(
-            [
-                'tenant_id' => $tenant->id,
-                'course_id' => $course->id,
-                'student_id' => $siswa->id,
-            ],
-            ['status' => EnrollmentStatus::Active],
-        );
+        foreach ($students as $student) {
+            Enrollment::query()->firstOrCreate(
+                [
+                    'tenant_id' => $tenant->id,
+                    'course_id' => $course->id,
+                    'student_id' => $student->id,
+                ],
+                ['status' => EnrollmentStatus::Active],
+            );
+        }
 
         $module = Module::query()->firstOrCreate(
             [
@@ -142,6 +150,7 @@ class UiPreviewSeeder extends Seeder
             ['Peran', 'Login', 'URL setelah masuk'],
             [
                 ['Siswa', 'demo.siswa', url('/bimbel-ktn')],
+                ['Kurikulum', 'preview-kurikulum@bimbel-ktn.test', url('/bimbel-ktn/admin')],
                 ['Guru', 'preview-guru@bimbel-ktn.test', url('/bimbel-ktn/admin')],
                 ['Mentor', 'preview-mentor@bimbel-ktn.test', url('/bimbel-ktn/admin')],
                 ['Admin tenant', 'preview-admin@bimbel-ktn.test', url('/bimbel-ktn/admin')],
