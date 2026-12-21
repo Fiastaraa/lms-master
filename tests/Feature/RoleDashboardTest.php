@@ -109,6 +109,9 @@ it('shows running courses, average progress, and latest quiz score on the studen
         'submitted_at' => now(),
     ]);
 
+    expect(CourseProgress::percentage(2, 2))->toBe(100)
+        ->and(app(CourseProgress::class)->summary($student, $course->fresh())['percentage'])->toBe(100);
+
     $this->get(route('tenant.home', $tenant))
         ->assertOk()
         ->assertSee('100%')
