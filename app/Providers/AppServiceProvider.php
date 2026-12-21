@@ -7,6 +7,7 @@ use App\Filament\App\Resources\CourseResource\RelationManagers\QuizzesRelationMa
 use App\Filament\Routing\RewriteAppPanelPaths;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Invoice;
 use App\Models\Material;
 use App\Models\MentorAssignment;
 use App\Models\Module;
@@ -14,6 +15,7 @@ use App\Models\Quiz;
 use App\Models\User;
 use App\Policies\CoursePolicy;
 use App\Policies\EnrollmentPolicy;
+use App\Policies\InvoicePolicy;
 use App\Policies\MaterialPolicy;
 use App\Policies\MentorAssignmentPolicy;
 use App\Policies\ModulePolicy;
@@ -46,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Enrollment::class, EnrollmentPolicy::class);
         Gate::policy(Material::class, MaterialPolicy::class);
         Gate::policy(Quiz::class, QuizPolicy::class);
+        Gate::policy(Invoice::class, InvoicePolicy::class);
         (new IsolateQueuedJobs)->register();
 
         // Halaman materi dan kuis menaruh relation manager sebagai komponen Livewire terpisah.

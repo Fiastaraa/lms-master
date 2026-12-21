@@ -7,6 +7,7 @@ use App\Filament\App\Pages\CurrentPlan;
 use App\Filament\App\Pages\ImportStudents;
 use App\Filament\App\Pages\Profile;
 use App\Filament\App\Resources\CourseResource;
+use App\Filament\App\Resources\InvoiceResource;
 use App\Filament\App\Resources\UserResource;
 use App\Filament\App\Widgets\MentorMenteeProgressWidget;
 use App\Filament\App\Widgets\StudentQuotaWidget;
@@ -59,6 +60,7 @@ class AppPanelProvider extends PanelProvider
             ->resources([
                 CourseResource::class,
                 UserResource::class,
+                InvoiceResource::class,
             ])
             ->pages([
                 Pages\Dashboard::class,
