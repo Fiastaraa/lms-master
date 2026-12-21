@@ -10,15 +10,35 @@ use App\Models\User;
 /**
  * Titik cek akses tenant saat login.
  *
- * Logika langganan lengkap (tenggang 3 bulan, pengingat, pengisian
- * grace_ends_at) menyusul di #27. Sampai itu, subscription_ends_at
- * sendiri tidak memblokir. Yang memblokir: status nonaktif, atau
- * grace_ends_at yang sudah lewat hari ini. FreePass hanya melewati
- * pemblokiran tanggal, bukan status nonaktif. Hari pada grace_ends_at
- * masih boleh masuk.
+ * subscription_ends_at sendiri tidak memblokir. Selama masa tenggang
+ * akses tetap penuh dan halaman menampilkan peringatan. Yang memblokir:
+ * status nonaktif, atau grace_ends_at yang sudah lewat hari ini.
+ * FreePass hanya melewati pemblokiran tanggal, bukan status nonaktif.
+ * Hari pada grace_ends_at masih boleh masuk.
  */
 class TenantAccess
 {
+    public function graceWarning(Tenant $tenant): ?string
+    {
+        if ($tenant->is_freepass || $tenant->plan?->is_freepass) {
+            return null;
+        }
+
+        if ($this->blockReason($tenant) !== null) {
+            return null;
+        }
+
+        $ends = $tenant->subscription_ends_at;
+
+        if ($ends === null || $ends->toDateString() >= today()->toDateString()) {
+            return null;
+        }
+
+        $until = $tenant->grace_ends_at?->format('d-m-Y') ?? 'tenggang tiga bulan';
+
+        return 'Langganan berakhir pada '.$ends->format('d-m-Y').'. Akses tetap penuh sampai '.$until.'. Hubungi pemilik platform untuk memperpanjang.';
+    }
+
     public function blockReason(Tenant $tenant): ?string
     {
         if ($tenant->status === TenantStatus::Inactive) {
