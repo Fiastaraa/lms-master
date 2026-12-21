@@ -4,7 +4,9 @@ LMS multi-tenant untuk bimbel dan sekolah. Tenant pertama yang di-seed: **Bimbel
 
 Dokumen produk: [PRD LMS Master v0.2](docs/PRD.md).
 
-Panel platform (super admin) ada di `/super`. URL produksi yang direncanakan berbentuk `https://arthanev.lms.id/{slug}/...`. Panel staf tenant ada di `/{slug}/admin`. Halaman siswa menyusul.
+Panel platform (super admin) ada di `/super`. URL produksi yang direncanakan berbentuk `https://arthanev.lms.id/{slug}/...`. Panel staf tenant ada di `/{slug}/admin`. Halaman siswa ada di `/{slug}`.
+
+Panduan peran: [admin](docs/panduan-admin.md), [guru](docs/panduan-guru.md), [siswa](docs/panduan-siswa.md). Operasi server: [runbook](docs/runbook.md). Keputusan dan Phase 2: [catatan](docs/keputusan-dan-phase-2.md).
 
 ## Stack
 
@@ -103,7 +105,7 @@ Cron memanggil scheduler setiap menit (sesuaikan path PHP dan folder dengan akun
 * * * * * /usr/bin/php /path/ke/lms-master/artisan schedule:run >> /dev/null 2>&1
 ```
 
-Scheduler menjalankan `queue:work --stop-when-empty --max-time=50`, lalu prosesnya berhenti.
+Scheduler menjalankan `queue:work --stop-when-empty --max-time=50`, lalu prosesnya berhenti. Sekali sehari pukul 01:00 scheduler juga menjalankan `subscription:cycle` (invoice H-7 dan pengingat tenggang). Langkah deploy, rollback, restore, dan rotasi kunci Midtrans ada di [runbook](docs/runbook.md). URL notifikasi Midtrans: `https://arthanev.lms.id/midtrans/notification`.
 
 Kalau SSH/Composer tidak tersedia di hosting, jalankan `composer install --no-dev --optimize-autoloader` di mesin lain dan unggah folder `vendor/` bersama kodenya.
 
