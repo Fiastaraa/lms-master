@@ -26,6 +26,7 @@
 </header>
 
 <main class="student-main">
+    @include('partials.subscription-banner')
     @yield('content')
 </main>
 

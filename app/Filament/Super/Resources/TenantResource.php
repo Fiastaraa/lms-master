@@ -141,7 +141,8 @@ class TenantResource extends Resource
                         ->helperText('Tidak punya tanggal kedaluwarsa yang memblokir dan tidak dijadwalkan ditagih.')
                         ->live(),
                     Forms\Components\Toggle::make('online_class_addon')
-                        ->label('Add-on kelas online'),
+                        ->label('Add-on kelas online')
+                        ->helperText('Masuk ke total invoice berikutnya. Integrasi Zoom/Google Classroom menyusul.'),
                     Forms\Components\DatePicker::make('subscription_ends_at')
                         ->label('Berlaku sampai')
                         ->native(true)

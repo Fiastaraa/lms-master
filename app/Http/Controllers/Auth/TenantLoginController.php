@@ -30,6 +30,7 @@ class TenantLoginController extends Controller
 
         return view('tenant.login', [
             'tenant' => $tenant,
+            'blockMessage' => app(TenantAccess::class)->blockReason($tenant),
         ]);
     }
 

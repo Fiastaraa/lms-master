@@ -252,6 +252,16 @@ button[type="submit"],
     border: 1px solid #FECACA;
 }
 
+.subscription-banner {
+    background: #FEF3C7;
+    color: #78350F;
+    border: 1px solid #F59E0B;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-weight: 700;
+}
+
 .status {
     background: #ECFDF5;
     color: #065F46;

@@ -5,7 +5,11 @@
 @section('subheading', $tenant->name)
 
 @section('content')
-    @if ($errors->any())
+    @if (! empty($blockMessage))
+        <div class="alert" role="alert">{{ $blockMessage }}</div>
+    @endif
+
+    @if ($errors->any() && $errors->first() !== ($blockMessage ?? null))
         <div class="alert" role="alert">{{ $errors->first() }}</div>
     @endif
 
