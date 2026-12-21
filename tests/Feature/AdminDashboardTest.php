@@ -19,6 +19,8 @@ use App\Models\QuizAttempt;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Quizzes\QuizBuilder;
+use App\Tenancy\CourseCover;
+use App\Tenancy\TenantLogo;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -50,6 +52,7 @@ function adminDashUser(?Tenant $tenant, RoleName $role, string $suffix): User
 
 it('shows exact tenant metrics isolated per tenant with short caching', function () {
     Storage::fake('local');
+    Storage::fake('public');
 
     $plan = Plan::factory()->create([
         'student_limit' => 25,
@@ -96,8 +99,12 @@ it('shows exact tenant metrics isolated per tenant with short caching', function
 
     $mod = Module::query()->create(['tenant_id' => $tenantA->id, 'course_id' => $pubCourse->id, 'title' => 'Bab 1']);
 
+    $pdfBytes = 1024 * 1024;
+    $logoBytes = 100 * 1024;
+    $coverBytes = 200 * 1024;
+
     $pdfPath = MaterialFile::directory($tenantA).'/sample.pdf';
-    Storage::disk('local')->put($pdfPath, str_repeat('a', 1024 * 1024));
+    Storage::disk('local')->put($pdfPath, str_repeat('a', $pdfBytes));
     $pdfMat = Material::query()->create([
         'tenant_id' => $tenantA->id,
         'module_id' => $mod->id,
@@ -145,7 +152,16 @@ it('shows exact tenant metrics isolated per tenant with short caching', function
         'submitted_at' => now()->subDay(),
     ]);
 
+    $logoPath = TenantLogo::directory($tenantA).'/logo.png';
+    Storage::disk('public')->put($logoPath, str_repeat('b', $logoBytes));
+    $tenantA->forceFill(['logo_path' => $logoPath])->saveQuietly();
+
+    $coverPath = CourseCover::directory($tenantA).'/cover.png';
+    Storage::disk('public')->put($coverPath, str_repeat('c', $coverBytes));
+    $pubCourse->forceFill(['cover_path' => $coverPath])->saveQuietly();
+
     AdminMetrics::forgetTenantCache($tenantA->id);
+    AdminMetrics::forgetTenantCache($tenantB->id);
 
     $summary = app(AdminMetrics::class)->tenantSummary($tenantA);
 
@@ -159,20 +175,43 @@ it('shows exact tenant metrics isolated per tenant with short caching', function
         ->and($summary['courses_draft'])->toBe(1)
         ->and($summary['student_quota_used'])->toBe(3)
         ->and($summary['student_quota_limit'])->toBe(25)
-        ->and($summary['storage_used_bytes'])->toBe(1024 * 1024)
+        ->and($summary['storage_used_bytes'])->toBe($pdfBytes + $logoBytes + $coverBytes)
         ->and($summary['active_students_7d'])->toBe(2)
         ->and(Cache::has("dashboard:tenant:{$tenantA->id}"))->toBeTrue();
 
+    $summaryB = app(AdminMetrics::class)->tenantSummary($tenantB);
+
+    expect($summaryB['roles'][RoleName::Siswa->value])->toBe(1)
+        ->and($summaryB['courses_total'])->toBe(1)
+        ->and($summaryB['active_students_7d'])->toBe(1)
+        ->and($summaryB['student_quota_used'])->toBe(1)
+        ->and(Cache::has("dashboard:tenant:{$tenantB->id}"))->toBeTrue();
+
+    adminDashUser($tenantA, RoleName::Siswa, 's4');
+
+    $cached = app(AdminMetrics::class)->tenantSummary($tenantA);
+
+    expect($cached['roles'][RoleName::Siswa->value])->toBe(3)
+        ->and($cached['users_total'])->toBe(6);
+
+    AdminMetrics::forgetTenantCache($tenantA->id);
+
+    $fresh = app(AdminMetrics::class)->tenantSummary($tenantA);
+
+    expect($fresh['roles'][RoleName::Siswa->value])->toBe(4)
+        ->and($fresh['users_total'])->toBe(7)
+        ->and(app(AdminMetrics::class)->tenantSummary($tenantB)['roles'][RoleName::Siswa->value])->toBe(1);
+
     $this->get('/bimbel-alpha/admin')
         ->assertOk()
-        ->assertSee('3/25')
-        ->assertSee('Siswa 3 · Guru 1 · Mentor 1 · Kurikulum 0 · Admin 1')
-        ->assertSee('1.0 / 100 MB')
+        ->assertSee('4/25')
+        ->assertSee('Siswa 4 · Guru 1 · Mentor 1 · Kurikulum 0 · Admin 1')
+        ->assertSee('1.3 / 100 MB')
         ->assertSee('Siswa aktif 7 hari');
 
     Livewire::test(TenantOverviewWidget::class)
         ->assertSee('1 terbit · 1 draf')
-        ->assertSee('1.0 / 100 MB');
+        ->assertSee('1.3 / 100 MB');
 
     // Guru cannot see TenantOverviewWidget
     $guru = adminDashUser($tenantA, RoleName::Guru, 'gchk');
@@ -221,8 +260,8 @@ it('shows platform counts and expiring or grace tenants on the super admin dashb
         'status' => TenantStatus::Active,
         'plan_id' => $plan->id,
         'is_freepass' => true,
-        'subscription_ends_at' => null,
-        'grace_ends_at' => null,
+        'subscription_ends_at' => today()->subDays(40),
+        'grace_ends_at' => today()->subDays(10),
     ]);
 
     $inactive = Tenant::factory()->create([
