@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\TenantHomeController;
 use App\Http\Controllers\Auth\TenantLoginController;
 use App\Http\Controllers\Auth\TenantPasswordResetController;
+use App\Http\Controllers\Billing\MidtransNotificationController;
+use App\Http\Controllers\Billing\SnapCheckoutController;
 use App\Http\Controllers\MaterialFileController;
 use App\Http\Controllers\PreviewGalleryController;
 use App\Http\Controllers\StudentCourseController;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::post('midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
 
 if (app()->environment('local')) {
     Route::get('/tampilan', [PreviewGalleryController::class, 'index'])->name('preview.tampilan');
@@ -42,5 +46,12 @@ Route::middleware(SetTenantContext::class)
                 ->whereNumber('material')
                 ->name('tenant.materials.show');
             Route::post('logout', [TenantLoginController::class, 'destroy'])->name('tenant.logout');
+            Route::get('tagihan/{invoice}/bayar', [SnapCheckoutController::class, 'show'])
+                ->whereNumber('invoice')
+                ->name('tenant.invoices.pay');
+            Route::get('tagihan/{invoice}/hasil/{result}', [SnapCheckoutController::class, 'result'])
+                ->whereNumber('invoice')
+                ->where('result', 'selesai|menunggu|gagal')
+                ->name('tenant.invoices.result');
         });
     });

@@ -4,6 +4,7 @@ namespace App\Filament\Billing;
 
 use App\Billing\InvoicePdf;
 use App\Billing\MarkInvoicePaid;
+use App\Billing\MidtransGateway;
 use App\Billing\VoidInvoice;
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
@@ -21,9 +22,29 @@ final class InvoiceActions
         return [
             Tables\Actions\ViewAction::make(),
             self::download(),
+            self::pay(),
             self::markPaid()->visible($manage),
             self::void()->visible($manage),
         ];
+    }
+
+    public static function pay(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('pay')
+            ->label('Bayar')
+            ->icon('heroicon-o-credit-card')
+            ->visible(function (Invoice $record): bool {
+                $user = auth()->user();
+
+                return $record->status === InvoiceStatus::Unpaid
+                    && app(MidtransGateway::class)->enabled()
+                    && $user instanceof User
+                    && $user->can('pay', $record);
+            })
+            ->url(fn (Invoice $record): string => route('tenant.invoices.pay', [
+                'tenant' => $record->tenant,
+                'invoice' => $record,
+            ]));
     }
 
     public static function download(): Tables\Actions\Action
