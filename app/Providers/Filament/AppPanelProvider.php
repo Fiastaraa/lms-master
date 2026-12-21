@@ -26,11 +26,13 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Widgets;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AppPanelProvider extends PanelProvider
@@ -48,12 +50,19 @@ class AppPanelProvider extends PanelProvider
 
                 return $tenant instanceof Tenant ? $tenant->name : 'LMS Master';
             })
-            ->brandLogo(function (): ?string {
+            ->brandLogo(function (): ?Htmlable {
                 $tenant = filament()->getTenant();
 
-                return $tenant instanceof Tenant ? $tenant->logoUrl() : null;
+                if (! $tenant instanceof Tenant) {
+                    return null;
+                }
+
+                return new HtmlString(
+                    view('filament.app.tenant-brand')->render(),
+                );
             })
             ->brandLogoHeight('2rem')
+            ->topNavigation()
             ->colors([
                 'primary' => Color::Blue,
             ])
@@ -92,8 +101,12 @@ class AppPanelProvider extends PanelProvider
                     }),
             ])
             ->renderHook(
-                'panels::sidebar.nav.start',
-                fn (): string => view('filament.app.tenant-brand')->render(),
+                'panels::styles.after',
+                fn (): string => view('filament.top-navigation')->render(),
+            )
+            ->renderHook(
+                'panels::scripts.after',
+                fn (): string => view('filament.top-navigation-script')->render(),
             )
             ->renderHook(
                 'panels::body.start',

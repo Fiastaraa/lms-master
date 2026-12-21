@@ -38,6 +38,7 @@ class SuperPanelProvider extends PanelProvider
             ->login(Login::class)
             ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->brandName('LMS Master')
+            ->topNavigation()
             ->colors([
                 'primary' => Color::Blue,
             ])
@@ -54,6 +55,14 @@ class SuperPanelProvider extends PanelProvider
                 ExpiringTenantsWidget::class,
                 Widgets\AccountWidget::class,
             ])
+            ->renderHook(
+                'panels::styles.after',
+                fn (): string => view('filament.top-navigation')->render(),
+            )
+            ->renderHook(
+                'panels::scripts.after',
+                fn (): string => view('filament.top-navigation-script')->render(),
+            )
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
