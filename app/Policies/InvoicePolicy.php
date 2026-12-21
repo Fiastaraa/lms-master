@@ -40,4 +40,11 @@ class InvoicePolicy
     {
         return $actor->tenant_id === null && ActorPermission::check($actor, 'billing.delete');
     }
+
+    public function pay(User $actor, Invoice $invoice): bool
+    {
+        return $actor->tenant_id !== null
+            && (int) $actor->tenant_id === (int) $invoice->tenant_id
+            && ActorPermission::check($actor, 'billing.pay');
+    }
 }

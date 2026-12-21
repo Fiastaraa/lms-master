@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Billing\MidtransSnapTokenClient;
+use App\Billing\SnapTokenClient;
 use App\Filament\App\Resources\CourseResource\RelationManagers\MaterialsRelationManager;
 use App\Filament\App\Resources\CourseResource\RelationManagers\QuizzesRelationManager;
 use App\Filament\Routing\RewriteAppPanelPaths;
@@ -33,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SnapTokenClient::class, MidtransSnapTokenClient::class);
     }
 
     /**
