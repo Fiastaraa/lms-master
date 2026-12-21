@@ -2,6 +2,7 @@
 
 namespace App\Dashboards;
 
+use App\Learning\CourseProgress;
 use App\Models\Enrollment;
 use App\Models\Material;
 use App\Models\MaterialCompletion;
@@ -114,9 +115,7 @@ final class LearningProgressStats
                 }
             }
 
-            $percentage = $totalItems > 0
-                ? min(100, max(0, (int) round(($doneCount / $totalItems) * 100)))
-                : 0;
+            $percentage = CourseProgress::percentage($doneCount, $totalItems);
 
             $results[(int) $enrollment->id] = [
                 'percentage' => $percentage,
