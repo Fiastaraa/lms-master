@@ -7,12 +7,14 @@ use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
 use App\Enums\MaterialType;
 use App\Learning\CourseProgress;
+use App\Models\AttemptAnswer;
 use App\Models\Course;
 use App\Models\CourseTeacher;
 use App\Models\Enrollment;
 use App\Models\Material;
 use App\Models\MentorAssignment;
 use App\Models\Module;
+use App\Models\Option;
 use App\Models\QuizAttempt;
 use App\Models\Tenant;
 use App\Models\User;
@@ -42,15 +44,16 @@ class UiPreviewSeeder extends Seeder
             return;
         }
 
-        $this->upsertStaff($tenant, RoleName::AdminTenant, 'preview-admin@bimbel-ktn.test', 'Admin Demo KTN');
-        $this->upsertStaff($tenant, RoleName::Kurikulum, 'preview-kurikulum@bimbel-ktn.test', 'Kurikulum Demo');
-        $guru = $this->upsertStaff($tenant, RoleName::Guru, 'preview-guru@bimbel-ktn.test', 'Guru Demo');
-        $mentor = $this->upsertStaff($tenant, RoleName::Mentor, 'preview-mentor@bimbel-ktn.test', 'Mentor Demo');
-        $siswa = $this->upsertStudent($tenant, 'demo.siswa', 'Siswa Demo');
+        $this->upsertStaff($tenant, RoleName::AdminTenant, 'preview-admin@bimbel-ktn.test', 'Rina Kartika');
+        $this->upsertStaff($tenant, RoleName::Kurikulum, 'preview-kurikulum@bimbel-ktn.test', 'Dimas Pratama');
+        $guru = $this->upsertStaff($tenant, RoleName::Guru, 'preview-guru@bimbel-ktn.test', 'Sari Wulandari');
+        $mentor = $this->upsertStaff($tenant, RoleName::Mentor, 'preview-mentor@bimbel-ktn.test', 'Andi Nugroho');
+        $siswa = $this->upsertStudent($tenant, 'demo.siswa', 'Bima Santoso');
         $students = [$siswa];
+        $names = $this->studentNames();
 
         for ($i = 1; $i <= 19; $i++) {
-            $students[] = $this->upsertStudent($tenant, sprintf('siswa_%02d', $i), 'Siswa '.$i);
+            $students[] = $this->upsertStudent($tenant, sprintf('siswa_%02d', $i), $names[$i - 1]);
         }
 
         MentorAssignment::query()->firstOrCreate([
@@ -66,7 +69,7 @@ class UiPreviewSeeder extends Seeder
             ],
             [
                 'title' => 'Matematika Dasar',
-                'description' => 'Kursus contoh untuk pratinjau dashboard siswa: modul, progres, dan nilai kuis.',
+                'description' => 'Bilangan bulat untuk kelas 4–6. Kita latih menjumlahkan dengan memecah angka ke puluhan.',
                 'status' => CourseStatus::Published,
             ],
         );
@@ -96,7 +99,7 @@ class UiPreviewSeeder extends Seeder
             ],
         );
 
-        $material = Material::query()->firstOrCreate(
+        $material = Material::query()->updateOrCreate(
             [
                 'tenant_id' => $tenant->id,
                 'module_id' => $module->id,
@@ -104,7 +107,7 @@ class UiPreviewSeeder extends Seeder
             ],
             [
                 'type' => MaterialType::Text,
-                'body' => '<p>Materi contoh untuk menghitung progres belajar.</p>',
+                'body' => '<p>Kalau dua angka dijumlahkan, pecah salah satunya supaya mudah mencapai puluhan.</p><p>Contoh: 7 + 5. Lima dipecah menjadi 3 dan 2, karena 7 + 3 = 10. Sisanya 2, jadi 10 + 2 = 12.</p><p>Coba 8 + 6. Delapan butuh 2 untuk menjadi 10, sisa 4. Hasilnya 14.</p>',
             ],
         );
 
@@ -127,7 +130,7 @@ class UiPreviewSeeder extends Seeder
 
         app(CourseProgress::class)->markMaterialCompleted($siswa, $material);
 
-        QuizAttempt::query()->updateOrCreate(
+        $attempt = QuizAttempt::query()->updateOrCreate(
             [
                 'tenant_id' => $tenant->id,
                 'quiz_id' => $quiz->id,
@@ -139,6 +142,23 @@ class UiPreviewSeeder extends Seeder
                 'submitted_at' => now(),
             ],
         );
+
+        $question = $quiz->questions()->with('options')->first();
+        $correct = $question?->options->first(fn (Option $option): bool => (bool) $option->is_correct);
+
+        if ($question !== null && $correct instanceof Option) {
+            AttemptAnswer::query()->updateOrCreate(
+                [
+                    'attempt_id' => $attempt->id,
+                    'question_id' => $question->id,
+                ],
+                [
+                    'tenant_id' => $tenant->id,
+                    'option_id' => $correct->id,
+                    'is_correct' => true,
+                ],
+            );
+        }
 
         $tenant->update([
             'primary_color' => '#1D4ED8',
@@ -199,5 +219,33 @@ class UiPreviewSeeder extends Seeder
         $user->assignTenantRole(RoleName::Siswa);
 
         return $user->fresh() ?? $user;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function studentNames(): array
+    {
+        return [
+            'Ayu Lestari',
+            'Bagus Wirawan',
+            'Citra Maharani',
+            'Dewi Anggraini',
+            'Eka Prasetyo',
+            'Farah Nadia',
+            'Galih Saputra',
+            'Hana Putri',
+            'Indra Kurniawan',
+            'Jihan Aulia',
+            'Krisna Wijaya',
+            'Laras Safitri',
+            'Mario Aditya',
+            'Nisa Rahmawati',
+            'Omar Fadhil',
+            'Putri Anindya',
+            'Raka Firmansyah',
+            'Salsa Amelia',
+            'Tegar Mahendra',
+        ];
     }
 }

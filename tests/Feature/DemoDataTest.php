@@ -20,6 +20,12 @@ it('seeds a freepass bimbel ktn demo with a course, twenty students, and no invo
         ->whereNotNull('username')
         ->pluck('id');
 
+    $student = User::query()->where('username', 'demo.siswa')->firstOrFail();
+    $attempt = QuizAttempt::query()->where('student_id', $student->id)->whereNotNull('submitted_at')->firstOrFail();
+
+    expect($attempt->score)->toBe(100)
+        ->and($attempt->answers()->where('is_correct', true)->count())->toBe(1);
+
     expect($tenant->is_freepass)->toBeTrue()
         ->and($tenant->subscription_ends_at)->toBeNull()
         ->and($tenant->grace_ends_at)->toBeNull()

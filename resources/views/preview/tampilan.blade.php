@@ -28,7 +28,12 @@
         <form method="POST" action="{{ route('preview.demo-login') }}" style="margin:0;">
             @csrf
             <input type="hidden" name="role" value="siswa">
-            <button type="submit" class="preview-btn preview-btn--primary">Buka sebagai Siswa</button>
+            <button type="submit" class="preview-btn preview-btn--primary">Masuk sebagai siswa</button>
+        </form>
+        <form method="POST" action="{{ route('preview.demo-login') }}" style="margin:0;">
+            @csrf
+            <input type="hidden" name="role" value="kurikulum">
+            <button type="submit" class="preview-btn preview-btn--soft">Kurikulum</button>
         </form>
         <form method="POST" action="{{ route('preview.demo-login') }}" style="margin:0;">
             @csrf
@@ -73,7 +78,7 @@
                 </header>
                 <main class="student-main">
                     <section class="welcome-banner">
-                        <h1>Halo, Siswa Demo</h1>
+                        <h1>Halo, Bima</h1>
                         <p>Selamat datang di Bimbel KTN. Pilih kursusmu di bawah ini untuk mulai belajar!</p>
                     </section>
 
@@ -106,10 +111,10 @@
                             <div class="course-cover-placeholder" aria-hidden="true">MA</div>
                             <div class="course-card-body">
                                 <h3 class="course-card-title">Matematika Dasar</h3>
-                                <p class="course-card-desc">Kursus contoh untuk pratinjau dashboard siswa.</p>
+                                <p class="course-card-desc">Bilangan bulat untuk kelas 4–6. Latihan menjumlahkan lewat puluhan.</p>
                                 <div class="course-meta">
                                     <span class="course-meta-chip">1 modul</span>
-                                    <span class="course-meta-chip">Guru: Guru Demo</span>
+                                    <span class="course-meta-chip">Guru: Sari Wulandari</span>
                                     <span class="course-meta-chip">Kuis terakhir: 100%</span>
                                 </div>
                                 <div class="progress-block">
@@ -142,28 +147,10 @@
             </section>
 
             <section class="preview-panel">
-                <h2>Dashboard Admin (Filament)</h2>
-                <p>Widget ringkasan untuk Admin Tenant, Guru, Mentor, dan Super Admin.</p>
-                <div class="preview-admin-stats">
-                    <div class="preview-admin-stat">
-                        <strong>12</strong>
-                        <span>Pengguna per peran</span>
-                    </div>
-                    <div class="preview-admin-stat">
-                        <strong>3</strong>
-                        <span>Kursus (2 terbit)</span>
-                    </div>
-                    <div class="preview-admin-stat">
-                        <strong>1.0 / 100 MB</strong>
-                        <span>Pemakaian storage</span>
-                    </div>
-                    <div class="preview-admin-stat">
-                        <strong>8</strong>
-                        <span>Siswa aktif 7 hari</span>
-                    </div>
-                </div>
+                <h2>Panel staf</h2>
+                <p>Angka di dasbor mengikuti data bimbel yang sedang tersimpan, bukan cuplikan di halaman ini.</p>
                 <p style="margin-top: 14px; font-size: 0.85rem; color: #64748b;">
-                    Guru melihat tabel <em>Progres Siswa per Kursus</em>; Mentor melihat <em>Progres & Nilai Siswa Binaan</em>.
+                    Guru melihat tabel progres siswa di kursusnya. Mentor hanya melihat siswa binaan.
                 </p>
             </section>
         </div>
