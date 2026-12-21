@@ -1235,6 +1235,15 @@ button[type="submit"],
     overflow-wrap: anywhere;
 }
 
+.grace-banner {
+    margin: 0 0 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.75rem;
+    background: #FEF3C7;
+    color: #78350F;
+    font-weight: 700;
+}
+
 
 
 

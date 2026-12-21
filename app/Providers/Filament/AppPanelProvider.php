@@ -95,6 +95,10 @@ class AppPanelProvider extends PanelProvider
                 'panels::sidebar.nav.start',
                 fn (): string => view('filament.app.tenant-brand')->render(),
             )
+            ->renderHook(
+                'panels::body.start',
+                fn (): string => view('filament.app.grace-banner')->render(),
+            )
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
