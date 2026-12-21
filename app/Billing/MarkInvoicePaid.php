@@ -5,36 +5,27 @@ namespace App\Billing;
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\Payment;
-use App\Models\Tenant;
+use App\Models\User;
+use App\Notifications\InvoicePaidNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class MarkInvoicePaid
 {
-    public function manual(Invoice $invoice, string $note): Invoice
+    public function __construct(private readonly SubscriptionPeriod $periods) {}
+
+    public function mark(Invoice $invoice, string $note, ?User $actor = null): Invoice
     {
         $note = trim($note);
 
         if ($note === '') {
             throw ValidationException::withMessages([
-                'manual_note' => 'Catatan pembayaran wajib diisi.',
+                'manual_note' => 'Catatan pelunasan wajib diisi.',
             ]);
         }
 
-        if (mb_strlen($note) > 1000) {
-            throw ValidationException::withMessages([
-                'manual_note' => 'Catatan pembayaran terlalu panjang.',
-            ]);
-        }
-
-        return DB::transaction(function () use ($invoice, $note): Invoice {
-            $locked = Invoice::query()->with('plan')->whereKey($invoice->id)->lockForUpdate()->first();
-
-            if (! $locked instanceof Invoice) {
-                throw ValidationException::withMessages([
-                    'manual_note' => 'Invoice tidak ditemukan.',
-                ]);
-            }
+        return DB::transaction(function () use ($invoice, $note, $actor): Invoice {
+            $locked = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === InvoiceStatus::Paid) {
                 return $locked;
@@ -42,53 +33,34 @@ final class MarkInvoicePaid
 
             if ($locked->status !== InvoiceStatus::Unpaid) {
                 throw ValidationException::withMessages([
-                    'manual_note' => 'Hanya invoice yang belum lunas yang bisa ditandai lunas.',
+                    'status' => 'Hanya invoice yang belum lunas yang bisa ditandai lunas.',
                 ]);
             }
-
-            $tenant = Tenant::query()->with('plan')->whereKey($locked->tenant_id)->lockForUpdate()->first();
-
-            if (! $tenant instanceof Tenant) {
-                throw ValidationException::withMessages([
-                    'manual_note' => 'Tenant tidak ditemukan.',
-                ]);
-            }
-
-            if ($tenant->is_freepass || $tenant->plan?->is_freepass || $locked->plan?->is_freepass) {
-                throw ValidationException::withMessages([
-                    'manual_note' => 'Tenant FreePass tidak diperpanjang lewat pembayaran.',
-                ]);
-            }
-
-            $plan = $locked->plan ?? $tenant->plan;
-
-            if ($plan === null) {
-                throw ValidationException::withMessages([
-                    'manual_note' => 'Paket invoice tidak ditemukan.',
-                ]);
-            }
-
-            Payment::query()->create([
-                'tenant_id' => $tenant->id,
-                'invoice_id' => $locked->id,
-                'payment_type' => 'manual',
-                'transaction_status' => 'paid',
-                'paid_at' => now(),
-                'manual_note' => $note,
-                'raw_payload' => [
-                    'source' => 'manual',
-                    'note' => $note,
-                ],
-            ]);
 
             $locked->forceFill([
                 'status' => InvoiceStatus::Paid,
                 'paid_at' => now(),
             ])->save();
 
-            app(SubscriptionExtension::class)->extend($tenant, $plan->interval);
+            Payment::query()->create([
+                'tenant_id' => $locked->tenant_id,
+                'invoice_id' => $locked->id,
+                'payment_type' => 'manual',
+                'transaction_status' => 'paid',
+                'paid_at' => now(),
+                'manual_note' => $note,
+                'raw_payload' => $actor === null ? null : ['marked_by' => $actor->id],
+            ]);
 
-            return $locked->fresh(['plan', 'tenant', 'payments']) ?? $locked;
+            $this->periods->extend($locked);
+
+            $admin = $locked->tenant()->first()?->primaryAdmin();
+
+            if ($admin !== null && filled($admin->email)) {
+                $admin->notify(new InvoicePaidNotification((int) $locked->id));
+            }
+
+            return $locked->fresh() ?? $locked;
         });
     }
 }

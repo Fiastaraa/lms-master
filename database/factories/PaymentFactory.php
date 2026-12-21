@@ -20,30 +20,31 @@ class PaymentFactory extends Factory
     public function definition(): array
     {
         return [
-            'tenant_id' => Tenant::factory(),
+            'tenant_id' => null,
             'invoice_id' => null,
             'midtrans_order_id' => null,
             'snap_token' => null,
             'payment_type' => 'manual',
             'transaction_status' => 'paid',
-            'raw_payload' => ['source' => 'manual'],
+            'raw_payload' => null,
             'paid_at' => now(),
-            'manual_note' => 'Pembayaran uji',
+            'manual_note' => 'Pembayaran manual',
         ];
     }
 
     public function configure(): static
     {
         return $this->afterMaking(function (Payment $payment): void {
-            if ($payment->invoice_id !== null || $payment->tenant_id === null) {
+            if ($payment->invoice_id !== null) {
                 return;
             }
 
-            $invoice = Invoice::factory()->create([
-                'tenant_id' => $payment->tenant_id,
-            ]);
+            $invoice = Invoice::factory()->create(
+                $payment->tenant_id === null ? [] : ['tenant_id' => $payment->tenant_id],
+            );
 
             $payment->invoice_id = $invoice->id;
+            $payment->tenant_id = $invoice->tenant_id;
         });
     }
 

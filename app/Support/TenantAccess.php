@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Auth\LoginMessages;
-use App\Billing\SubscriptionNotice;
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
 use App\Models\User;
@@ -11,21 +10,46 @@ use App\Models\User;
 /**
  * Titik cek akses tenant saat login.
  *
- * subscription_ends_at sendiri tidak memblokir. Yang memblokir: status
- * nonaktif, atau grace_ends_at yang sudah lewat hari ini. FreePass hanya
- * melewati pemblokiran tanggal, bukan status nonaktif. Hari pada
- * grace_ends_at masih boleh masuk. Pengisian grace dan pengingat ada di
- * siklus langganan harian.
+ * subscription_ends_at sendiri tidak memblokir. Selama masa tenggang
+ * akses tetap penuh dan halaman menampilkan peringatan. Yang memblokir:
+ * status nonaktif, atau grace_ends_at yang sudah lewat hari ini.
+ * FreePass hanya melewati pemblokiran tanggal, bukan status nonaktif.
+ * Hari pada grace_ends_at masih boleh masuk.
  */
 class TenantAccess
 {
+    public function graceWarning(Tenant $tenant): ?string
+    {
+        if ($tenant->is_freepass || $tenant->plan?->is_freepass) {
+            return null;
+        }
+
+        if ($this->blockReason($tenant) !== null) {
+            return null;
+        }
+
+        $ends = $tenant->subscription_ends_at;
+
+        if ($ends === null || $ends->toDateString() >= today()->toDateString()) {
+            return null;
+        }
+
+        $until = $tenant->grace_ends_at?->format('d-m-Y') ?? 'tenggang tiga bulan';
+
+        return 'Langganan berakhir pada '.$ends->format('d-m-Y').'. Akses tetap penuh sampai '.$until.'. Hubungi pemilik platform untuk memperpanjang.';
+    }
+
     public function blockReason(Tenant $tenant): ?string
     {
         if ($tenant->status === TenantStatus::Inactive) {
             return LoginMessages::INACTIVE_TENANT;
         }
 
-        if (app(SubscriptionNotice::class)->isBlocked($tenant)) {
+        if ($tenant->is_freepass) {
+            return null;
+        }
+
+        if ($tenant->grace_ends_at !== null && $tenant->grace_ends_at->toDateString() < today()->toDateString()) {
             return LoginMessages::GRACE_EXPIRED;
         }
 

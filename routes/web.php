@@ -3,7 +3,6 @@
 use App\Http\Controllers\Auth\TenantHomeController;
 use App\Http\Controllers\Auth\TenantLoginController;
 use App\Http\Controllers\Auth\TenantPasswordResetController;
-use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\MaterialFileController;
 use App\Http\Controllers\PreviewGalleryController;
 use App\Http\Controllers\StudentCourseController;
@@ -16,11 +15,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
-
-Route::middleware(['auth', SetPermissionTeam::class])
-    ->get('/super/invoices/{invoice}/pdf', [InvoicePdfController::class, 'forSuper'])
-    ->whereNumber('invoice')
-    ->name('super.invoices.pdf');
 
 if (app()->environment('local')) {
     Route::get('/tampilan', [PreviewGalleryController::class, 'index'])->name('preview.tampilan');
@@ -47,9 +41,6 @@ Route::middleware(SetTenantContext::class)
             Route::get('materials/{material}', MaterialFileController::class)
                 ->whereNumber('material')
                 ->name('tenant.materials.show');
-            Route::get('invoices/{invoice}/pdf', [InvoicePdfController::class, 'forTenant'])
-                ->whereNumber('invoice')
-                ->name('tenant.invoices.pdf');
             Route::post('logout', [TenantLoginController::class, 'destroy'])->name('tenant.logout');
         });
     });

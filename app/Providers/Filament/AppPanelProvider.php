@@ -97,7 +97,7 @@ class AppPanelProvider extends PanelProvider
             )
             ->renderHook(
                 'panels::body.start',
-                fn (): string => view('partials.subscription-banner')->render(),
+                fn (): string => view('filament.app.grace-banner')->render(),
             )
             ->middleware([
                 EncryptCookies::class,

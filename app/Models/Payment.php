@@ -43,12 +43,12 @@ class Payment extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (Payment $payment): void {
-            $invoice = TenantQuery::findAny(Invoice::class, (int) $payment->invoice_id);
+        static::saving(function (Payment $payment): void {
+            $invoice = TenantQuery::findAny(Invoice::class, $payment->invoice_id);
 
             if (! $invoice instanceof Invoice || (int) $invoice->tenant_id !== (int) $payment->tenant_id) {
                 throw ValidationException::withMessages([
-                    'invoice_id' => 'Invoice harus milik bimbel yang sama.',
+                    'invoice_id' => 'Pembayaran harus milik invoice di bimbel yang sama.',
                 ]);
             }
         });

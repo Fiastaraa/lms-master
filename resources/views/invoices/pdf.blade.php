@@ -4,61 +4,47 @@
     <meta charset="utf-8">
     <title>Invoice {{ $invoice->number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #0f172a; }
-        h1 { font-size: 22px; margin: 0 0 4px; }
-        .muted { color: #475569; }
+        body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 12px; }
+        h1 { font-size: 20px; margin: 0 0 4px; }
+        .muted { color: #4b5563; }
         table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border-bottom: 1px solid #cbd5e1; padding: 8px 4px; text-align: left; }
-        th.num, td.num { text-align: right; }
-        .total td { font-weight: bold; border-bottom: none; }
-        .meta { margin-top: 12px; }
-        .meta div { margin-bottom: 4px; }
-        .status { display: inline-block; padding: 2px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        th, td { border-bottom: 1px solid #e5e7eb; text-align: left; padding: 8px 4px; }
+        th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .right { text-align: right; }
+        .total { font-size: 14px; font-weight: bold; }
     </style>
 </head>
 <body>
-    <h1>Invoice</h1>
-    <div class="muted">LMS Master</div>
+    <h1>Invoice {{ $invoice->number }}</h1>
+    <p class="muted">Status: {{ $invoice->status->label() }}</p>
 
-    <div class="meta">
-        <div><strong>Nomor:</strong> {{ $invoice->number }}</div>
-        <div><strong>Status:</strong> <span class="status">{{ $invoice->status->label() }}</span></div>
-        <div><strong>Tenant:</strong> {{ $invoice->tenant?->name }} ({{ $invoice->tenant?->slug }})</div>
-        <div><strong>Periode:</strong> {{ $invoice->period_start?->locale('id')->translatedFormat('j F Y') }} – {{ $invoice->period_end?->locale('id')->translatedFormat('j F Y') }}</div>
-        <div><strong>Jatuh tempo:</strong> {{ $invoice->due_at?->locale('id')->translatedFormat('j F Y') }}</div>
-        @if ($invoice->paid_at)
-            <div><strong>Dibayar:</strong> {{ $invoice->paid_at->locale('id')->translatedFormat('j F Y H:i') }}</div>
-        @endif
-    </div>
+    <p>
+        <strong>Tenant:</strong> {{ $tenant?->name }}<br>
+        <strong>Periode:</strong> {{ $invoice->period_start->format('d-m-Y') }} s/d {{ $invoice->period_end->format('d-m-Y') }}<br>
+        <strong>Jatuh tempo:</strong> {{ $invoice->due_at->format('d-m-Y') }}
+    </p>
 
     <table>
         <thead>
             <tr>
                 <th>Rincian</th>
-                <th class="num">Jumlah</th>
+                <th class="right">Jumlah</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td>
-                    Paket {{ $invoice->plan?->name ?? 'langganan' }}
-                    @if ($invoice->plan)
-                        ({{ $invoice->plan->interval->label() }})
-                    @endif
-                </td>
-                <td class="num">{{ $invoice->formatIdr((int) $invoice->amount_idr) }}</td>
+                <td>Paket {{ $plan?->name }}</td>
+                <td class="right">Rp {{ number_format((int) $invoice->amount_idr, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td>Add-on kelas online{{ (int) $invoice->addon_amount_idr === 0 ? ' (tidak aktif)' : '' }}</td>
-                <td class="num">{{ $invoice->formatIdr((int) $invoice->addon_amount_idr) }}</td>
+                <td>Add-on kelas online</td>
+                <td class="right">Rp {{ number_format((int) $invoice->addon_amount_idr, 0, ',', '.') }}</td>
             </tr>
-            <tr class="total">
-                <td>Total</td>
-                <td class="num">{{ $invoice->formattedTotal() }}</td>
+            <tr>
+                <td class="total">Total</td>
+                <td class="right total">Rp {{ number_format($invoice->totalIdr(), 0, ',', '.') }}</td>
             </tr>
         </tbody>
     </table>
-
-    <p class="muted">Pembayaran manual ditandai oleh pemilik platform. Hubungi pemilik platform bila invoice ini perlu dikonfirmasi.</p>
 </body>
 </html>

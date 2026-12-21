@@ -4,6 +4,7 @@ use App\Auth\LoginRateLimiter;
 use App\Authorization\RoleName;
 use App\Filament\App\Pages\Profile;
 use App\Filament\App\Resources\CourseResource;
+use App\Filament\App\Resources\InvoiceResource;
 use App\Filament\App\Resources\UserResource;
 use App\Filament\App\Resources\UserResource\Pages\CreateUser;
 use App\Filament\App\Resources\UserResource\Pages\EditUser;
@@ -13,11 +14,13 @@ use App\Models\Concerns\BelongsToTenant;
 use App\Models\Course;
 use App\Models\CourseTeacher;
 use App\Models\Enrollment;
+use App\Models\Invoice;
 use App\Models\Material;
 use App\Models\MaterialCompletion;
 use App\Models\MentorAssignment;
 use App\Models\Module;
 use App\Models\Option;
+use App\Models\Payment;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
@@ -140,7 +143,9 @@ it('discovers the tenant models and resources that exist today', function () {
         Option::class,
         QuizAttempt::class,
         AttemptAnswer::class,
-    )->and(array_values(tenantPanelResources()))->toContain(UserResource::class, CourseResource::class);
+        Invoice::class,
+        Payment::class,
+    )->and(array_values(tenantPanelResources()))->toContain(UserResource::class, CourseResource::class, InvoiceResource::class);
 });
 
 it('keeps tenant scope bypasses inside TenantQuery', function () {

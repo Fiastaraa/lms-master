@@ -20,8 +20,8 @@ class Invoice extends Model
      */
     protected $fillable = [
         'tenant_id',
-        'number',
         'plan_id',
+        'number',
         'period_start',
         'period_end',
         'amount_idr',
@@ -39,12 +39,17 @@ class Invoice extends Model
         return [
             'period_start' => 'date',
             'period_end' => 'date',
-            'due_at' => 'date',
-            'paid_at' => 'datetime',
             'amount_idr' => 'integer',
             'addon_amount_idr' => 'integer',
             'status' => InvoiceStatus::class,
+            'due_at' => 'date',
+            'paid_at' => 'datetime',
         ];
+    }
+
+    public function totalIdr(): int
+    {
+        return (int) $this->amount_idr + (int) $this->addon_amount_idr;
     }
 
     /**
@@ -69,20 +74,5 @@ class Invoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
-    }
-
-    public function totalIdr(): int
-    {
-        return (int) $this->amount_idr + (int) $this->addon_amount_idr;
-    }
-
-    public function formatIdr(int $amount): string
-    {
-        return 'Rp '.number_format($amount, 0, ',', '.');
-    }
-
-    public function formattedTotal(): string
-    {
-        return $this->formatIdr($this->totalIdr());
     }
 }

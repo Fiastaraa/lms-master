@@ -26,7 +26,7 @@
 </header>
 
 <main class="student-main">
-    @include('partials.subscription-banner')
+    @include('partials.grace-banner', ['message' => app(\App\Support\TenantAccess::class)->graceWarning($tenant)])
     @yield('content')
 </main>
 

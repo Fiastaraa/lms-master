@@ -13,7 +13,7 @@ class ListInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make()->label('Buat tagihan'),
+            Actions\CreateAction::make(),
         ];
     }
 }
