@@ -6,6 +6,7 @@ use App\Billing\MidtransSnapTokenClient;
 use App\Billing\SnapTokenClient;
 use App\Filament\App\Resources\CourseResource\RelationManagers\MaterialsRelationManager;
 use App\Filament\App\Resources\CourseResource\RelationManagers\QuizzesRelationManager;
+use App\Filament\Auth\LoginResponse;
 use App\Filament\Routing\RewriteAppPanelPaths;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -24,6 +25,7 @@ use App\Policies\ModulePolicy;
 use App\Policies\QuizPolicy;
 use App\Policies\UserPolicy;
 use App\Tenancy\IsolateQueuedJobs;
+use Filament\Http\Responses\Auth\Contracts\LoginResponse as LoginResponseContract;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -36,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SnapTokenClient::class, MidtransSnapTokenClient::class);
+        $this->app->bind(LoginResponseContract::class, LoginResponse::class);
     }
 
     /**
