@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TenantLoginRequest;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\PostLoginRedirect;
 use App\Support\TenantAccess;
 use App\Support\TenantDestination;
 use Illuminate\Http\RedirectResponse;
@@ -59,7 +60,7 @@ class TenantLoginController extends Controller
             $ip,
         );
 
-        return redirect()->to(app(TenantDestination::class)->urlFor($result->user, $tenant));
+        return redirect()->to(app(PostLoginRedirect::class)->urlAfterTenantLogin($result->user, $tenant));
     }
 
     public function destroy(Request $request, Tenant $tenant): RedirectResponse
