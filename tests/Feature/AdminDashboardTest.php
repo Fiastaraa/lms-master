@@ -1,6 +1,5 @@
 <?php
 
-use App\Auth\PermissionTeam;
 use App\Authorization\RoleName;
 use App\Dashboards\AdminMetrics;
 use App\Enums\CourseStatus;
@@ -280,8 +279,7 @@ it('shows platform counts and expiring or grace tenants on the super admin dashb
 
     $superAdmin = adminDashUser(null, RoleName::SuperAdmin, 'root');
     $this->flushSession();
-    $this->actingAs($superAdmin);
-    setPermissionsTeamId(PermissionTeam::idFor($superAdmin));
+    actingAsSuperAdmin($superAdmin);
 
     AdminMetrics::forgetPlatformCache();
 

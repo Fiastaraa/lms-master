@@ -18,7 +18,6 @@ use App\Support\TenantDestination;
 use App\Tenancy\TenantAdminProvisioner;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Filament\Facades\Filament;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -35,12 +34,10 @@ beforeEach(function () {
     ]);
 
     $this->admin = User::factory()->superAdmin()->create();
-    $this->actingAs($this->admin);
-    setPermissionsTeamId(0);
-    Filament::setCurrentPanel(Filament::getPanel('super'));
+    actingAsSuperAdmin($this->admin);
 });
 
-it('forbids tenant staff and students from the super panel', function () {
+it('sends tenant staff and students to the super login instead of mixing sessions', function () {
     $tenant = Tenant::factory()->create(['slug' => 'bimbel-ktn']);
 
     foreach ([RoleName::AdminTenant, RoleName::Kurikulum, RoleName::Guru, RoleName::Mentor, RoleName::Siswa] as $role) {
@@ -51,8 +48,11 @@ it('forbids tenant staff and students from the super panel', function () {
         $user->assignTenantRole($role);
 
         $this->flushSession();
-        $this->actingAs($user)->get('/super')->assertForbidden();
-        $this->actingAs($user)->get('/super/tenants')->assertForbidden();
+        $this->actingAsGuest('super');
+        auth()->shouldUse('web');
+        $this->actingAs($user, 'web')->get('/super')->assertRedirect('/super/login');
+        $this->actingAs($user, 'web')->get('/super/tenants')->assertRedirect('/super/login');
+        $this->actingAs($user, 'web')->get('/super/login')->assertOk()->assertSee('Masuk');
     }
 });
 

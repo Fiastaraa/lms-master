@@ -42,6 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Panel /super memakai guard terpisah supaya sesi Super Admin
+        // tidak menimpa sesi tenant (web) di browser yang sama.
+        'super' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

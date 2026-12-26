@@ -20,7 +20,7 @@ it('sends guests from the dashboard to the login page', function () {
 it('lets an active super admin open the platform panel', function () {
     $admin = User::factory()->superAdmin()->create();
 
-    $this->actingAs($admin)->get('/super')->assertOk();
+    $this->actingAs($admin, 'super')->get('/super')->assertOk();
 });
 
 it('authenticates a super admin from the login form', function () {
@@ -37,15 +37,17 @@ it('authenticates a super admin from the login form', function () {
         ->call('authenticate')
         ->assertHasNoFormErrors();
 
-    $this->assertAuthenticatedAs($admin);
+    $this->assertAuthenticatedAs($admin, 'super');
 });
 
 it('blocks inactive super admins and tenant users from the platform panel', function () {
     $inactive = User::factory()->superAdmin()->create(['is_active' => false]);
     $tenantUser = User::factory()->create();
 
-    $this->actingAs($inactive)->get('/super')->assertForbidden();
-    $this->actingAs($tenantUser)->get('/super')->assertForbidden();
+    $this->actingAs($inactive, 'super')->get('/super')->assertForbidden();
+    $this->actingAsGuest('super');
+    auth()->shouldUse('web');
+    $this->actingAs($tenantUser, 'web')->get('/super')->assertRedirect('/super/login');
 });
 
 it('rejects an inactive super admin from the login form with a clear message', function () {
@@ -63,7 +65,7 @@ it('rejects an inactive super admin from the login form with a clear message', f
         ->call('authenticate')
         ->assertHasFormErrors(['email' => LoginMessages::INACTIVE_PLATFORM_USER]);
 
-    $this->assertGuest();
+    $this->assertGuest('super');
 });
 
 it('does not authenticate a tenant user on the platform login', function () {
@@ -80,7 +82,7 @@ it('does not authenticate a tenant user on the platform login', function () {
         ->call('authenticate')
         ->assertHasFormErrors(['email' => LoginMessages::INVALID]);
 
-    $this->assertGuest();
+    $this->assertGuest('super');
     expect($tenantUser->exists)->toBeTrue();
 });
 
@@ -107,5 +109,5 @@ it('rate limits platform login attempts', function () {
         ->assertHasFormErrors(['email'])
         ->assertSee('Terlalu banyak percobaan masuk');
 
-    $this->assertGuest();
+    $this->assertGuest('super');
 });

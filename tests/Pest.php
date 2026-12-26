@@ -16,6 +16,7 @@ pest()->extend(TestCase::class)
     ->beforeEach(function () {
         TenantContext::forget();
         setPermissionsTeamId(null);
+        auth()->shouldUse('web');
     })
     ->in('Feature');
 
@@ -53,7 +54,7 @@ function actingAsTenantUser(RoleName|string $role, ?Tenant $tenant = null, array
 
     test()->flushSession();
     app()->instance('redirect', new Redirector(app('url')));
-    test()->actingAs($user);
+    test()->actingAs($user, 'web');
     setPermissionsTeamId($tenant->id);
     $user->unsetRelation('roles');
     $user->unsetRelation('permissions');
@@ -62,4 +63,15 @@ function actingAsTenantUser(RoleName|string $role, ?Tenant $tenant = null, array
     TenantContext::set($tenant);
 
     return $user->fresh() ?? $user;
+}
+
+function actingAsSuperAdmin(?User $admin = null): User
+{
+    $admin ??= User::factory()->superAdmin()->create();
+
+    test()->actingAs($admin, 'super');
+    setPermissionsTeamId(0);
+    Filament::setCurrentPanel(Filament::getPanel('super'));
+
+    return $admin;
 }

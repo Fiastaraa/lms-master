@@ -28,6 +28,15 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     use BelongsToTenant, HasFactory, HasRoles, Notifiable;
 
     /**
+     * Role dan permission tetap di guard web, termasuk saat Super Admin
+     * masuk lewat guard super. Tanpa ini Spatie mencari guard_name super.
+     */
+    public function guardName(): string
+    {
+        return 'web';
+    }
+
+    /**
      * @var list<string>
      */
     protected $fillable = [

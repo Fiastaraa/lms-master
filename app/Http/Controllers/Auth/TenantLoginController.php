@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Auth\LoginAttempt;
+use App\Auth\PanelSession;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TenantLoginRequest;
 use App\Models\Tenant;
@@ -12,7 +13,6 @@ use App\Support\TenantAccess;
 use App\Support\TenantDestination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class TenantLoginController extends Controller
@@ -63,11 +63,9 @@ class TenantLoginController extends Controller
         return redirect()->to(app(PostLoginRedirect::class)->urlAfterTenantLogin($result->user, $tenant));
     }
 
-    public function destroy(Request $request, Tenant $tenant): RedirectResponse
+    public function destroy(Request $request, Tenant $tenant, PanelSession $session): RedirectResponse
     {
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $session->logout($request, $session->tenantGuard());
 
         return redirect()->route('tenant.login', $tenant);
     }

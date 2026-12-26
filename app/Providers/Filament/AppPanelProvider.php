@@ -15,6 +15,7 @@ use App\Filament\App\Widgets\TeacherStudentProgressWidget;
 use App\Filament\App\Widgets\TenantOverviewWidget;
 use App\Http\Middleware\EnsureFilamentTenantAccess;
 use App\Http\Middleware\SetPermissionTeam;
+use App\Http\Middleware\UseAuthGuard;
 use App\Models\Tenant;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -116,12 +117,16 @@ class AppPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                UseAuthGuard::class.':web',
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+            ])
+            ->persistentMiddleware([
+                UseAuthGuard::class.':web',
             ])
             ->authMiddleware([
                 Authenticate::class,
