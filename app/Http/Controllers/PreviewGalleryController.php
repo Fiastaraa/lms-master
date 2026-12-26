@@ -49,7 +49,9 @@ class PreviewGalleryController extends Controller
                 ->with('preview_error', 'Akun demo belum ada. Jalankan: php artisan db:seed --class=UiPreviewSeeder');
         }
 
-        auth()->login($user);
+        $guard = $role === 'super' ? 'super' : 'web';
+        auth()->guard($guard)->login($user);
+        auth()->shouldUse($guard);
         setPermissionsTeamId(PermissionTeam::idFor($user));
 
         if ($role === 'siswa') {

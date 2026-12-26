@@ -215,7 +215,7 @@ it('returns a super admin to the platform page they opened before login', functi
         ->assertHasNoFormErrors()
         ->assertRedirect(url('/super/tenants'));
 
-    $this->assertAuthenticatedAs($admin);
+    $this->assertAuthenticatedAs($admin, 'super');
 
     $this->get('/super/tenants')
         ->assertOk()

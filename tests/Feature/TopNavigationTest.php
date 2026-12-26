@@ -72,7 +72,7 @@ it('renders tenant navigation, brand, search, and the user menu in the top bar',
 it('renders super admin navigation in the top bar', function () {
     $admin = User::factory()->superAdmin()->create();
 
-    $html = $this->actingAs($admin)
+    $html = $this->actingAs($admin, 'super')
         ->get('/super')
         ->assertOk()
         ->getContent();

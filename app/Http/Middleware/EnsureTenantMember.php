@@ -2,12 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\PanelSession;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantAccess;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureTenantMember
@@ -28,9 +28,7 @@ class EnsureTenantMember
         $reason = app(TenantAccess::class)->denialReasonFor($user);
 
         if ($reason !== null) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            app(PanelSession::class)->logout($request, PanelSession::TENANT_GUARD);
 
             return redirect()
                 ->route('tenant.login', $tenant)

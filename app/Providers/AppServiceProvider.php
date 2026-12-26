@@ -7,6 +7,7 @@ use App\Billing\SnapTokenClient;
 use App\Filament\App\Resources\CourseResource\RelationManagers\MaterialsRelationManager;
 use App\Filament\App\Resources\CourseResource\RelationManagers\QuizzesRelationManager;
 use App\Filament\Auth\LoginResponse;
+use App\Filament\Routing\ReplaceFilamentLogoutRoutes;
 use App\Filament\Routing\RewriteAppPanelPaths;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -69,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->booted(function (): void {
             RewriteAppPanelPaths::apply();
+            ReplaceFilamentLogoutRoutes::apply();
         });
     }
 }

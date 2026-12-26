@@ -11,6 +11,7 @@ use App\Filament\Super\Resources\TenantResource;
 use App\Filament\Super\Widgets\ExpiringTenantsWidget;
 use App\Filament\Super\Widgets\PlatformOverviewWidget;
 use App\Http\Middleware\SetPermissionTeam;
+use App\Http\Middleware\UseAuthGuard;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -35,6 +36,7 @@ class SuperPanelProvider extends PanelProvider
             ->default()
             ->id('super')
             ->path('super')
+            ->authGuard('super')
             ->login(Login::class)
             ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->brandName('LMS Master')
@@ -67,12 +69,16 @@ class SuperPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                UseAuthGuard::class.':super',
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+            ])
+            ->persistentMiddleware([
+                UseAuthGuard::class.':super',
             ])
             ->authMiddleware([
                 Authenticate::class,

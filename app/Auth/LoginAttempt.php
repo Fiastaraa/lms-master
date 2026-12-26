@@ -60,7 +60,10 @@ class LoginAttempt
             $ip,
         ));
 
-        Auth::login($user, $remember);
+        $guard = $tenant === null ? PanelSession::SUPER_GUARD : PanelSession::TENANT_GUARD;
+
+        Auth::guard($guard)->login($user, $remember);
+        Auth::shouldUse($guard);
 
         if (request()->hasSession()) {
             request()->session()->regenerate();

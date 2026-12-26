@@ -17,7 +17,6 @@ use App\Notifications\InvoiceIssuedNotification;
 use App\Notifications\InvoicePaidNotification;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -168,9 +167,7 @@ it('lets a super admin create and mark an invoice paid, and shows a tenant admin
     $freepass = Tenant::factory()->freepass()->create(['slug' => 'bimbel-bebas']);
 
     $super = User::factory()->superAdmin()->create();
-    $this->actingAs($super);
-    setPermissionsTeamId(0);
-    Filament::setCurrentPanel(Filament::getPanel('super'));
+    actingAsSuperAdmin($super);
 
     Livewire::test(CreateInvoice::class)
         ->fillForm(['tenant_id' => $tenant->id])

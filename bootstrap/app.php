@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\SetTenantContext;
+use App\Http\Middleware\UseAuthGuard;
 use App\Materials\PhpUploadLimit;
 use App\Models\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
@@ -31,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: [
             'midtrans/notification',
+        ]);
+
+        $middleware->web(prepend: [
+            UseAuthGuard::class.':web',
         ]);
 
         $middleware->prependToPriorityList(
